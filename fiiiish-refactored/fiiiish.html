@@ -1,0 +1,2248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fiiiish - Procedural Aquatic Ecosystem</title>
+    <style>
+:root{--panel-bg:rgba(3,14,22,.78);--panel-border:rgba(120,220,255,.16);--text:#d9f6ff;--text-dim:#8fc7da;--accent:#68f0ff;--button-bg:rgba(26,70,92,.85);--button-hover:rgba(49,121,153,.95)}
+*{box-sizing:border-box}
+html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#02080d;font-family:Consolas,"Lucida Console",monospace;color:var(--text)}
+#ecosystem{position:fixed;inset:0;display:block;cursor:grab}
+#ecosystem:active{cursor:grabbing}
+
+/* ===== Console Styles ===== */
+#console{position:fixed;left:12px;bottom:12px;z-index:100;width:560px;max-width:calc(100vw - 24px);display:flex;flex-direction:column;background:rgba(2,8,12,.94);border:1px solid #2c5a6b;border-radius:10px;box-shadow:0 12px 40px rgba(0,0,0,.6);overflow:hidden;font-size:12px}
+#console.hidden{display:none}
+#consoleHead{display:flex;align-items:center;gap:8px;padding:7px 10px;background:rgba(14,40,52,.9);border-bottom:1px solid #2c5a6b}
+#consoleHead .title{font-weight:bold;color:var(--accent);letter-spacing:.06em;font-size:12px}
+#consoleFilters{display:flex;gap:8px;margin-left:6px}
+#consoleFilters label{display:flex;align-items:center;gap:3px;font-size:10px;color:var(--text-dim);cursor:pointer}
+#consoleHead button{margin-left:auto;background:transparent;border:1px solid #2c5a6b;color:var(--text-dim);border-radius:5px;padding:2px 7px;cursor:pointer;font-size:11px}
+#consoleHead button:hover{color:var(--text);border-color:var(--accent)}
+#consoleOut{height:230px;overflow-y:auto;padding:8px 10px;line-height:1.5;font-size:11.5px}
+#consoleOut .cl{white-space:pre-wrap;word-break:break-word}
+.c-info{color:#9fd7e8}.c-warn{color:#ffb454}.c-error{color:#ff6b6b}.c-test{color:#7df08c}
+#consoleOut.hide-info .c-info{display:none}
+#consoleOut.hide-warn .c-warn{display:none}
+#consoleOut.hide-error .c-error{display:none}
+#consoleOut.hide-test .c-test{display:none}
+#consoleQuick{display:flex;gap:6px;flex-wrap:wrap;padding:6px 10px;border-top:1px solid rgba(44,90,107,.5)}
+#consoleQuick button{background:rgba(20,60,78,.6);border:1px solid #2c5a6b;color:var(--text-dim);border-radius:6px;padding:3px 8px;cursor:pointer;font-size:11px;font-family:inherit}
+#consoleQuick button:hover{color:var(--accent);border-color:var(--accent)}
+#consoleInRow{display:flex;align-items:center;gap:6px;padding:7px 10px;border-top:1px solid #2c5a6b;background:rgba(8,26,34,.8)}
+#consoleInRow .prompt{color:#7df08c;font-weight:bold}
+#consoleIn{flex:1;background:transparent;border:none;outline:none;color:#e8fbff;font-family:inherit;font-size:12.5px}
+#consoleOpen{position:fixed;left:12px;bottom:12px;z-index:99;padding:8px 12px;background:var(--button-bg);border:1px solid var(--panel-border);border-radius:9px;color:var(--text);cursor:pointer;font-family:inherit}
+#consoleOpen.hidden{display:none}
+
+/* ===== UI Panel Styles ===== */
+#toggleUi{position:fixed;top:12px;right:12px;z-index:50;padding:7px 10px;border:1px solid rgba(140,240,255,.18);border-radius:10px;background:var(--button-bg);color:var(--text);cursor:pointer;font-family:inherit;font-size:12px}
+#toggleUi:hover{background:var(--button-hover)}
+#ui{position:fixed;top:52px;right:12px;width:320px;max-height:calc(100vh - 64px);overflow:auto;padding:14px;border:1px solid var(--panel-border);border-radius:14px;background:var(--panel-bg);backdrop-filter:blur(10px);box-shadow:0 10px 35px rgba(0,0,0,.35);user-select:none;z-index:10}
+#ui.hidden{display:none}
+#ui h1{margin:0 0 8px;font-size:15px;letter-spacing:.06em;color:var(--accent)}
+.sub{margin-bottom:12px;color:var(--text-dim);font-size:11px;line-height:1.35}
+.row{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+label{display:block;margin-bottom:10px;font-size:12px;color:var(--text)}
+label.inline{display:flex;align-items:center;justify-content:space-between;gap:8px}
+label output{color:var(--accent);float:right;font-size:11px}
+input[type=range]{width:100%;margin-top:5px;accent-color:var(--accent)}
+input[type=number],select{width:110px;padding:6px 8px;border:1px solid var(--panel-border);border-radius:8px;background:rgba(0,0,0,.28);color:var(--text);outline:none}
+select{width:100%;margin-top:5px;cursor:pointer}
+input[type=checkbox]{accent-color:var(--accent);transform:translateY(1px)}
+button{padding:8px 10px;border:1px solid rgba(140,240,255,.18);border-radius:9px;background:var(--button-bg);color:var(--text);cursor:pointer;font-family:inherit;font-size:12px}
+button:hover{background:var(--button-hover)}
+#regen{width:100%;margin-top:4px;font-weight:bold;letter-spacing:.04em}
+.hint{margin-top:12px;padding-top:10px;border-top:1px solid rgba(140,240,255,.12);font-size:10px;line-height:1.45;color:var(--text-dim)}
+.pill{display:inline-block;margin:0 4px 4px 0;padding:3px 6px;border-radius:999px;background:rgba(104,240,255,.08);border:1px solid rgba(104,240,255,.12);font-size:10px;color:#bdf3ff}
+#stats{display:flex;gap:12px;margin-bottom:12px;padding:8px;background:rgba(0,0,0,.2);border-radius:8px;flex-wrap:wrap}
+#stats div{flex:1;min-width:60px;text-align:center}
+#stats b{display:block;font-size:16px;color:var(--accent)}
+#stats i{font-size:9px;color:var(--text-dim);font-style:normal;letter-spacing:.1em}
+#hover{position:fixed;z-index:9;pointer-events:none;display:none;padding:3px 8px;font-size:10px;color:#d9f4ff;background:rgba(5,20,30,.85);border:1px solid var(--panel-border);border-radius:4px;white-space:nowrap}
+
+/* ===== Collapsible Categories ===== */
+details.cat{border:1px solid rgba(140,240,255,.12);border-radius:10px;margin-bottom:8px;background:rgba(0,0,0,.18);overflow:hidden}
+details.cat summary{cursor:pointer;padding:8px 10px;font-size:12px;font-weight:bold;letter-spacing:.05em;color:var(--accent);list-style:none;display:flex;justify-content:space-between;align-items:center}
+details.cat summary::-webkit-details-marker{display:none}
+details.cat summary::after{content:'▾';font-size:10px;opacity:.6;transition:transform .18s}
+details.cat:not([open]) summary::after{transform:rotate(-90deg)}
+.cat-body{padding:6px 10px 10px}
+.cat-body label:last-child{margin-bottom:2px}
+
+/* ===== Responsive ===== */
+@media (max-width:700px){#ui{width:min(320px,calc(100vw - 24px))}#console{width:calc(100vw - 24px)}}
+
+
+    </style>
+</head>
+<body>
+    <canvas id="c"></canvas>
+    <div id="ui">
+        <div class="panel">
+            <h3>Fiiiish Controls</h3>
+            <label>Seed: <input type="number" id="seed" value="42" min="1" max="999999"></label>
+            <label>Plants: <input type="range" id="plants" min="1" max="200" value="60"><span id="plantsVal">60</span></label>
+            <label>Mini Floaters: <input type="range" id="mini" min="0" max="400" value="120"><span id="miniVal">120</span></label>
+            <label>Grass: <input type="range" id="grass" min="0" max="600" value="120"><span id="grassVal">120</span></label>
+            <label>Fauna: <input type="range" id="fauna" min="0" max="80" value="25"><span id="faunaVal">25</span></label>
+            <label>Fish: <input type="range" id="fish" min="0" max="40" value="12"><span id="fishVal">12</span></label>
+            <label>Depth: <input type="range" id="depth" min="0" max="1" step="0.01" value="0.5"><span id="depthVal">0.50</span></label>
+            <label>Flow: <input type="range" id="flow" min="0" max="1" step="0.01" value="0.3"><span id="flowVal">0.30</span></label>
+            <label>Light: <input type="range" id="light" min="0" max="1" step="0.01" value="0.6"><span id="lightVal">0.60</span></label>
+            <label>Nutrients: <input type="range" id="nutrients" min="0" max="1" step="0.01" value="0.5"><span id="nutrientsVal">0.50</span></label>
+            <label>Toxicity: <input type="range" id="toxicity" min="0" max="1" step="0.01" value="0.2"><span id="toxicityVal">0.20</span></label>
+            <label>Alienness: <input type="range" id="alienness" min="0" max="1" step="0.01" value="0.4"><span id="aliennessVal">0.40</span></label>
+            <label>Mutation: <input type="range" id="mutation" min="0" max="1" step="0.01" value="0.15"><span id="mutationVal">0.15</span></label>
+            <label>Richness: 
+                <select id="richnessMode">
+                    <option value="auto">Auto (from seed)</option>
+                    <option value="restricted">Restricted</option>
+                    <option value="lean">Lean</option>
+                    <option value="balanced" selected>Balanced</option>
+                    <option value="rich">Rich</option>
+                    <option value="lush">Lush</option>
+                </select>
+            </label>
+            <div id="richnessInfo"></div>
+            <button id="regenBtn">Regenerate (R)</button>
+            <button id="pauseBtn">Pause (P)</button>
+            <button id="screenshotBtn">Screenshot (S)</button>
+        </div>
+    </div>
+    <script>
+/**
+ * Debug Console Module
+ * Handles logging, command execution, and console UI interactions
+ */
+
+"use strict";
+
+const Con = {
+    out: null,
+    inp: null,
+    el: null,
+    filters: { info: true, warn: true, error: true, test: true },
+    history: [],
+    hIdx: -1,
+    commands: {},
+
+    init() {
+        this.out = document.getElementById('consoleOut');
+        this.inp = document.getElementById('consoleIn');
+        this.el = document.getElementById('console');
+
+        // Filter checkboxes
+        document.querySelectorAll('#consoleFilters input').forEach(cb => {
+            cb.addEventListener('change', () => {
+                this.filters[cb.dataset.f] = cb.checked;
+                this.applyFilters();
+            });
+        });
+
+        // Buttons
+        document.getElementById('consoleClear').addEventListener('click', () => this.clear());
+        document.getElementById('consoleClose').addEventListener('click', () => this.hide());
+        document.getElementById('consoleOpen').addEventListener('click', () => this.show());
+
+        // Quick command buttons
+        document.querySelectorAll('#consoleQuick button').forEach(b => {
+            b.addEventListener('click', () => this.exec(b.dataset.cmd));
+        });
+
+        // Input handling
+        this.inp.addEventListener('keydown', e => {
+            if (e.key === 'Enter') {
+                const v = this.inp.value;
+                this.inp.value = '';
+                if (v.trim()) {
+                    this.history.push(v);
+                    this.hIdx = this.history.length;
+                    this.exec(v);
+                }
+            } else if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                if (this.hIdx > 0) {
+                    this.hIdx--;
+                    this.inp.value = this.history[this.hIdx] || '';
+                }
+            } else if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                if (this.hIdx < this.history.length) {
+                    this.hIdx++;
+                    this.inp.value = this.history[this.hIdx] || '';
+                }
+            }
+        });
+
+        // Global shortcuts
+        window.addEventListener('keydown', e => {
+            if (e.key === '`' || e.key === '~' || e.key === 'F2') {
+                e.preventDefault();
+                this.toggle();
+            }
+        });
+
+        // Error handlers
+        window.addEventListener('error', e => this.log('error', 'UNCAUGHT: ' + e.message + ' (line ' + e.lineno + ')'));
+        window.addEventListener('unhandledrejection', e => this.log('error', 'PROMISE: ' + ((e.reason && e.reason.message) || e.reason)));
+    },
+
+    show() {
+        this.el.classList.remove('hidden');
+        document.getElementById('consoleOpen').classList.add('hidden');
+    },
+
+    hide() {
+        this.el.classList.add('hidden');
+        document.getElementById('consoleOpen').classList.remove('hidden');
+    },
+
+    toggle() {
+        this.el.classList.contains('hidden') ? this.show() : this.hide();
+    },
+
+    clear() {
+        this.out.innerHTML = '';
+    },
+
+    applyFilters() {
+        for (const f in this.filters)
+            this.out.classList.toggle('hide-' + f, !this.filters[f]);
+    },
+
+    log(level, msg) {
+        const d = document.createElement('div');
+        d.className = 'cl c-' + level;
+        const t = new Date().toTimeString().slice(0, 8);
+        d.textContent = '[' + t + '] ' + msg;
+        this.out.appendChild(d);
+        while (this.out.children.length > 400) this.out.firstChild.remove();
+        this.out.scrollTop = this.out.scrollHeight;
+        (level === 'error' ? console.error : level === 'warn' ? console.warn : console.log)('[ECOSYS][' + level + ']', msg);
+    },
+
+    info(m) { this.log('info', m); },
+    warn(m) { this.log('warn', m); },
+    error(m) { this.log('error', m); },
+    test(m) { this.log('test', m); },
+
+    cmd(name, desc, fn) {
+        this.commands[name] = { desc, fn };
+    },
+
+    exec(input) {
+        this.log('info', '› ' + input);
+        const parts = input.trim().split(/\s+/);
+        const name = (parts.shift() || '').toLowerCase();
+        if (!name) return;
+        const c = this.commands[name];
+        if (!c) {
+            this.error('Unknown command "' + name + '". Type "help".');
+            return;
+        }
+        try {
+            const r = c.fn(parts);
+            if (r !== undefined && r !== '') this.info(String(r));
+        } catch (e) {
+            this.error('Command "' + name + '" failed: ' + e.message);
+            if (e.stack) this.error('   at ' + (e.stack.split('\n')[1] || '').trim());
+        }
+    }
+};
+
+
+/**
+ * Noise Generation
+ * Perlin noise and 1D noise functions for procedural generation
+ */
+
+"use strict";
+
+// Perlin Noise class for smooth wandering
+class PerlinNoise {
+    constructor(seed) {
+        this.perm = new Uint8Array(512);
+        const p = new Uint8Array(256);
+        for (let i = 0; i < 256; i++) p[i] = i;
+        const rng = new Rand(seed);
+        for (let i = 255; i > 0; i--) {
+            const j = Math.floor(rng.next() * (i + 1));
+            [p[i], p[j]] = [p[j], p[i]];
+        }
+        for (let i = 0; i < 512; i++) this.perm[i] = p[i & 255];
+    }
+
+    fade(t) { return t * t * t * (t * (t * 6 - 15) + 10); }
+    lerp(a, b, t) { return a + t * (b - a); }
+
+    grad(hash, x, y) {
+        const h = hash & 3;
+        const u = h < 2 ? x : y;
+        const v = h < 2 ? y : x;
+        return ((h & 1) ? -u : u) + ((h & 2) ? -v : v);
+    }
+
+    noise(x, y) {
+        const X = Math.floor(x) & 255, Y = Math.floor(y) & 255;
+        x -= Math.floor(x); y -= Math.floor(y);
+        const u = this.fade(x), v = this.fade(y);
+        const A = this.perm[X] + Y, B = this.perm[X + 1] + Y;
+        return this.lerp(
+            this.lerp(this.grad(this.perm[A], x, y), this.grad(this.perm[B], x - 1, y), u),
+            this.lerp(this.grad(this.perm[A + 1], x, y - 1), this.grad(this.perm[B + 1], x - 1, y - 1), u),
+            v
+        );
+    }
+}
+
+// Global perlin instance
+let perlin = new PerlinNoise(12345);
+
+// Create 1D noise function from seed
+function makeNoise1D(seed) {
+    const r = new Rand(seed);
+    const size = 512;
+    const values = new Float32Array(size);
+    for (let i = 0; i < size; i++) values[i] = r.range(-1, 1);
+    return function (x) {
+        const xi = Math.floor(x), xf = x - xi;
+        const i0 = ((xi % size) + size) % size, i1 = (i0 + 1) % size;
+        const t = xf * xf * (3 - 2 * xf);
+        return lerp(values[i0], values[i1], t);
+    };
+}
+
+// Fractal Brownian Motion
+function fbm1D(noise, x, octaves = 4, lac = 2, gain = .5) {
+    let amp = 1, freq = 1, sum = 0, norm = 0;
+    for (let i = 0; i < octaves; i++) {
+        sum += noise(x * freq) * amp;
+        norm += amp;
+        amp *= gain;
+        freq *= lac;
+    }
+    return norm > 0 ? sum / norm : 0;
+}
+
+// Sample height values with interpolation
+function sampleH(values, step, coord) {
+    if (!values || values.length < 2) return 0;
+    const idx = clamp(Math.floor(coord / step), 0, values.length - 2);
+    const t = clamp(coord / step - idx, 0, 1);
+    return lerp(values[idx], values[idx + 1], t);
+}
+
+
+/**
+ * Utility Functions
+ * Core math, clamping, and helper utilities for the ecosystem
+ */
+
+"use strict";
+
+const CONFIG = {
+    TAU: Math.PI * 2,
+    SWAY_AMP: 24,
+    PLANT_LIMITS: {
+        height: [18, 280],
+        thickness: [.8, 12],
+        flex: [0, 1],
+        branchProb: [0, 1],
+        maxDepth: [1, 4],
+        branchAngle: [.06, 1.45],
+        curl: [0, 1],
+        symmetry: [-1, 1],
+        leafDensity: [0, 1],
+        leafSize: [1.5, 16],
+        leafAspect: [.2, 2.4],
+        buoyancy: [0, 1],
+        glow: [0, 1],
+        translucency: [0, 1],
+        hue: [0, 360],
+        sat: [0, 100]
+    }
+};
+
+// Canvas and DOM helpers
+function safeW() { return Math.max(1, DOM.canvas.width); }
+function safeH() { return Math.max(1, DOM.canvas.height); }
+function clamp(v, min, max) { return Math.min(max, Math.max(min, v)); }
+function lerp(a, b, t) { return a + (b - a) * t; }
+function smoothstep(e0, e1, x) { const t = clamp((x - e0) / (e1 - e0), 0, 1); return t * t * (3 - 2 * t); }
+function angleDiff(c, t) { let d = c - t; while (d > Math.PI) d -= CONFIG.TAU; while (d < -Math.PI) d += CONFIG.TAU; return d; }
+function angLerp(a, b, t) { return a + angleDiff(a, b) * Math.min(1, t); }
+function hueDist(a, b) { let d = Math.abs(a - b) % 360; return d > 180 ? 360 - d : d; }
+function debounce(fn, ms) { let t; return (...args) => { clearTimeout(t); t = setTimeout(() => fn(...args), ms); }; }
+
+// Pixel factor for rendering
+function pixelFactor() {
+    const v = parseFloat(DOM.pixel ? DOM.pixel.value : 1);
+    return clamp(isFinite(v) ? v : 1, 1, 8);
+}
+
+// Mulberry32 PRNG
+function mulberry32(a) {
+    return function () {
+        a |= 0; a = (a + 0x6D2B79F5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+}
+
+// Random number generator class
+class Rand {
+    constructor(seed) {
+        this.f = mulberry32(seed >>> 0);
+    }
+    next() { return this.f(); }
+    range(min, max) { return min + (max - min) * this.next(); }
+    chance(p) { return this.next() < p; }
+    gauss(mean = 0, std = 1, min = -Infinity, max = Infinity) {
+        if (std === 0) return clamp(mean, min, max);
+        let u = 0, v = 0;
+        while (u === 0) u = this.next();
+        while (v === 0) v = this.next();
+        const n = Math.sqrt(-2 * Math.log(u)) * Math.cos(CONFIG.TAU * v);
+        return clamp(mean + n * std, min, max);
+    }
+    pickWeighted(items) {
+        let total = 0;
+        for (const item of items) total += Math.max(0, item.w);
+        if (total <= 0) return items[0].item;
+        let r = this.next() * total;
+        for (const item of items) {
+            r -= Math.max(0, item.w);
+            if (r <= 0) return item.item;
+        }
+        return items[items.length - 1].item;
+    }
+}
+
+// Performance tracking
+const Perf = {
+    fps: 60, avg: 60, min: 60, worstLogic: 0,
+    _acc: 0, _n: 0,
+    frame(dt, logic) {
+        const fps = 1 / Math.max(dt, 1e-4);
+        this.fps = fps;
+        this._acc += fps;
+        this._n++;
+        this.avg = this._acc / this._n;
+        if (fps < this.min) this.min = fps;
+        if (logic > this.worstLogic) this.worstLogic = logic;
+    }
+};
+
+// Spatial grid for collision detection
+class SpatialGrid {
+    constructor(cell) {
+        this.cell = cell;
+        this.map = new Map();
+    }
+    clear() { this.map.clear(); }
+    insert(x, y, obj, kind) {
+        const cx = Math.floor(x / this.cell), cy = Math.floor(y / this.cell), k = cx + ',' + cy;
+        let a = this.map.get(k);
+        if (!a) { a = []; this.map.set(k, a); }
+        a.push({ x, y, obj, kind });
+    }
+    query(x, y, r) {
+        const out = [], c = this.cell,
+            x0 = Math.floor((x - r) / c), x1 = Math.floor((x + r) / c),
+            y0 = Math.floor((y - r) / c), y1 = Math.floor((y + r) / c);
+        for (let cx = x0; cx <= x1; cx++)
+            for (let cy = y0; cy <= y1; cy++) {
+                const a = this.map.get(cx + ',' + cy);
+                if (a) for (const e of a) out.push(e);
+            }
+        return out;
+    }
+}
+
+// Global grid instance
+const grid = new SpatialGrid(72);
+
+// Rebuild spatial grid with all entities
+function rebuildGrid() {
+    grid.clear();
+    for (const c of creatures) if (!c.dead) grid.insert(c.x, c.y, c, 'creature');
+    for (const f of fishes) if (!f.dead) grid.insert(f.head.x, f.head.y, f, 'fish');
+    for (const fl of floaters) if (fl.alive) grid.insert(fl.x, fl.y, fl, 'floater');
+    for (const d of detritus) grid.insert(d.x, d.y, d, 'detritus');
+    for (const p of plants) if (p.segments.length > 0) grid.insert(p.x, p.y, p, 'plant');
+}
+
+
+
+/**
+ * Configuration and Constants
+ * Biome definitions, archetypes, richness presets, and DOM references
+ */
+
+"use strict";
+
+// Biome definitions
+const BIOME_DEFS = {
+    surface: { name: 'Sunlit Shallows', yMin: 0, yMax: .32 },
+    reef: { name: 'Twilight Reef', yMin: .32, yMax: .72 },
+    abyss: { name: 'Abyssal Vents', yMin: .72, yMax: 1 }
+};
+
+// Get biome at Y position
+function getBiomeAt(y) {
+    const r = y / safeH();
+    return r < .32 ? 'surface' : r < .72 ? 'reef' : 'abyss';
+}
+
+// Richness presets
+const RICHNESS_PRESETS = { restricted: .05, lean: .28, balanced: .52, rich: .76, lush: .94 };
+const RICHNESS_LABELS = { restricted: 'Restricted', lean: 'Lean', balanced: 'Balanced', rich: 'Rich', lush: 'Lush' };
+
+// Default plant genes
+const DEFAULT_GENES = {
+    height: [90, 35], thickness: [4.5, 2], flex: [.5, .2], branchProb: [.35, .18],
+    maxDepth: [2.4, .9], branchAngle: [.55, .25], curl: [.2, .15], symmetry: [0, .5],
+    leafDensity: [.4, .2], leafSize: [6.5, 2.5], leafAspect: [1, .4], buoyancy: [.25, .2],
+    glow: [.08, .08], translucency: [.4, .25], hue: [160, 70], sat: [55, 25]
+};
+
+// Plant archetypes with environment-based weights
+const ARCHETYPES = [
+    { id: 'flow_streamliner', weight: e => .12 + e.flow * 1.3 + (1 - e.depth) * .12, bodyPlan: 'rooted', genes: { height: [75, 26], thickness: [4, 1.8], flex: [.86, .08], branchProb: [.18, .1], maxDepth: [1.8, .7], branchAngle: [.32, .14], curl: [.12, .08], leafDensity: [.22, .12], leafSize: [6.5, 2.2], buoyancy: [.14, .1], glow: [.04, .04], hue: [170, 45] } },
+    { id: 'phototropic_canopy', weight: e => .1 + e.light * 1.05 + (1 - e.flow) * .45 + e.nutrients * .25, bodyPlan: 'rooted', genes: { height: [150, 55], thickness: [5.5, 2.5], flex: [.52, .16], branchProb: [.42, .16], maxDepth: [3.1, .9], branchAngle: [.7, .24], curl: [.18, .12], leafDensity: [.62, .18], leafSize: [9, 3.2], buoyancy: [.3, .16], glow: [.06, .06], hue: [130, 50] } },
+    { id: 'deep_sparse', weight: e => .08 + e.depth * 1.15 + (1 - e.light) * .65 + e.toxicity * .12, bodyPlan: 'rooted', genes: { height: [120, 60], thickness: [2.8, 1.2], flex: [.65, .18], branchProb: [.2, .12], maxDepth: [2.5, .9], branchAngle: [.45, .18], curl: [.35, .2], leafDensity: [.16, .1], leafSize: [4.5, 1.8], buoyancy: [.2, .14], glow: [.22, .16], translucency: [.65, .2], hue: [205, 55] } },
+    { id: 'floating_mat', weight: e => .07 + (1 - e.flow) * .7 + e.nutrients * .8 + e.light * .3, bodyPlan: 'floating', genes: { height: [70, 30], thickness: [3.2, 1.5], flex: [.75, .14], branchProb: [.55, .18], maxDepth: [2.8, .9], branchAngle: [1.05, .25], curl: [.32, .18], leafDensity: [.72, .18], leafSize: [7.5, 2.8], buoyancy: [.75, .15], glow: [.1, .08], hue: [150, 55] } },
+    { id: 'crevice_clinger', weight: e => .1 + e.alienness * .75 + e.flow * .35 + (1 - e.light) * .3, bodyPlan: 'rooted', genes: { height: [70, 32], thickness: [3.4, 1.6], flex: [.7, .16], branchProb: [.35, .16], maxDepth: [2.8, .9], branchAngle: [.78, .26], curl: [.42, .2], leafDensity: [.36, .16], leafSize: [5.8, 2.4], buoyancy: [.22, .14], glow: [.2, .16], hue: [190, 60] } },
+    { id: 'toxic_alien', weight: e => .05 + e.toxicity * .9 + e.alienness * 1.1 + e.depth * .15, bodyPlan: 'rooted', genes: { height: [95, 50], thickness: [4.6, 2.4], flex: [.6, .2], branchProb: [.38, .18], maxDepth: [3.2, 1], branchAngle: [.85, .3], curl: [.65, .22], leafDensity: [.36, .18], leafSize: [6.5, 2.8], buoyancy: [.45, .2], glow: [.5, .22], translucency: [.65, .2], hue: [285, 75] } }
+];
+
+// Map archetype to home biome
+function biomeForArch(id) {
+    if (['floating_mat', 'flow_streamliner'].includes(id)) return 'surface';
+    if (['deep_sparse', 'toxic_alien'].includes(id)) return 'abyss';
+    return 'reef';
+}
+
+// Nutrition hue offset
+function nutritionHueOffset(n) {
+    return n === 'chemo' ? 42 : n === 'detritus' ? 18 : n === 'filter' ? 10 : n === 'mixotroph' ? 14 : 0;
+}
+
+// DOM element references
+const DOM = {};
+[
+    ['canvas', 'ecosystem'], ['toggleUi', 'toggleUi'], ['ui', 'ui'],
+    ['seed', 'seed'], ['randomSeed', 'randomSeed'], ['richnessMode', 'richnessMode'], ['richnessInfo', 'richnessInfo'],
+    ['plants', 'plants'], ['plantsVal', 'plantsVal'], ['mini', 'mini'], ['miniVal', 'miniVal'],
+    ['grass', 'grass'], ['grassVal', 'grassVal'], ['fauna', 'fauna'], ['faunaVal', 'faunaVal'],
+    ['fish', 'fish'], ['fishVal', 'fishVal'],
+    ['depth', 'depth'], ['depthVal', 'depthVal'], ['flow', 'flow'], ['flowVal', 'flowVal'],
+    ['light', 'light'], ['lightVal', 'lightVal'], ['nutrients', 'nutrients'], ['nutrientsVal', 'nutrientsVal'],
+    ['toxicity', 'toxicity'], ['toxicityVal', 'toxicityVal'], ['alienness', 'alienness'], ['aliennessVal', 'aliennessVal'],
+    ['mutation', 'mutation'], ['mutationVal', 'mutationVal'],
+    ['fishMinLen', 'fishMinLen'], ['fishMinLenVal', 'fishMinLenVal'],
+    ['fishMaxLen', 'fishMaxLen'], ['fishMaxLenVal', 'fishMaxLenVal'],
+    ['fishMinWidth', 'fishMinWidth'], ['fishMinWidthVal', 'fishMinWidthVal'],
+    ['fishMaxWidth', 'fishMaxWidth'], ['fishMaxWidthVal', 'fishMaxWidthVal'],
+    ['pixel', 'pixel'], ['pixelVal', 'pixelVal'], ['autoRegen', 'autoRegen'], ['regen', 'regen'],
+    ['statPlants', 'statPlants'], ['statFloat', 'statFloat'], ['statCreat', 'statCreat'],
+    ['statFish', 'statFish'], ['statKills', 'statKills'], ['hover', 'hover']
+].forEach(p => { DOM[p[0]] = document.getElementById(p[1]); });
+
+// Canvas contexts
+const displayCtx = DOM.canvas.getContext('2d');
+const renderCanvas = document.createElement('canvas');
+let ctx = renderCanvas.getContext('2d');
+const terrainCanvas = document.createElement('canvas');
+const terrainCtx = terrainCanvas.getContext('2d');
+const causticCanvas = document.createElement('canvas');
+const causticCtx = causticCanvas.getContext('2d');
+
+// Global state arrays
+let plants = [], floaters = [], grasses = [], creatures = [], creatureSpecies = [], fishes = [], fishSpecies = [], detritus = [];
+let currentEnv = null, terrain = null, worldKills = 0;
+const SWAY_OUT = [0, 0, 0];
+
+// Camera and interaction state
+const camera = { x: 0, y: 0, zoom: 1 };
+let isDragging = false, lastMouse = { x: 0, y: 0 }, hoveredCreature = null;
+
+
+/**
+ * Terrain Generation and Rendering
+ * Procedural terrain with walls, ceiling, ground, and rocks
+ */
+
+"use strict";
+
+// Sample height at X position on ground
+function groundYAt(x) {
+    return !terrain ? safeH() * .98 : sampleH(terrain.heights, terrain.step, x);
+}
+
+// Sample height at X position on ceiling
+function ceilingYAt(x) {
+    return !terrain ? 0 : sampleH(terrain.ceilingHeights, terrain.step, x);
+}
+
+// Sample width at Y position on left wall
+function leftWallXAt(y) {
+    return !terrain ? 0 : sampleH(terrain.leftWidths, terrain.wallStep, y);
+}
+
+// Sample width at Y position on right wall
+function rightWallXAt(y) {
+    return !terrain ? safeW() : safeW() - sampleH(terrain.rightWidths, terrain.wallStep, y);
+}
+
+// Check if position is in water (not inside terrain)
+function isInWater(x, y) {
+    if (!terrain) return true;
+    return y < groundYAt(x) - 4 && y > ceilingYAt(x) + 4 &&
+           x > leftWallXAt(y) + 4 && x < rightWallXAt(y) - 4;
+}
+
+// Find valid water position for spawning
+function findWaterPos(rng) {
+    const W = safeW(), H = safeH();
+    for (let i = 0; i < 30; i++) {
+        const x = rng.range(W * .08, W * .92);
+        const top = ceilingYAt(x) + 16, bot = groundYAt(x) - 16;
+        if (bot > top) {
+            const y = rng.range(top, bot);
+            if (x > leftWallXAt(y) + 16 && x < rightWallXAt(y) - 16)
+                return { x, y };
+        }
+    }
+    return { x: W * .5, y: H * .4 };
+}
+
+// Generate terrain data from environment
+function generateTerrainData(env) {
+    const W = safeW(), H = safeH();
+    const step = Math.max(2, Math.round(W / 360)), count = Math.ceil(W / step) + 2;
+    const wallStep = Math.max(2, Math.round(H / 260)), wallCount = Math.ceil(H / wallStep) + 2;
+    const heights = new Float32Array(count), ceilingHeights = new Float32Array(count),
+          leftWidths = new Float32Array(wallCount), rightWidths = new Float32Array(wallCount);
+    const seed = env.seed >>> 0;
+
+    // Noise functions for different terrain features
+    const baseNoise = makeNoise1D(seed ^ 0x1a2b3c), ridgeNoise = makeNoise1D(seed ^ 0x89abcd),
+          shelfNoise = makeNoise1D(seed ^ 0x445566), ceilingNoise = makeNoise1D(seed ^ 0x66aa77),
+          leftNoise = makeNoise1D(seed ^ 0x112233), rightNoise = makeNoise1D(seed ^ 0x4455aa);
+
+    const roughness = clamp(.22 + env.flow * .26 + env.alienness * .34 + env.toxicity * .14, 0, 1);
+    const groundRand = new Rand((seed ^ 0x5eedc0de) >>> 0), groundRoll = groundRand.next();
+
+    // Determine ground style
+    let groundStyle = groundRoll < .24 ? 'edge' : groundRoll < .5 ? 'bumps' :
+                      groundRoll < .7 ? 'smallPeak' : groundRoll < .88 ? 'bigPeak' : 'mixed';
+
+    // Generate peaks
+    const peaks = [];
+    const addPeak = (minH, maxH, minW, maxW) => peaks.push({
+        center: groundRand.range(.18, .82) * W,
+        width: Math.max(12, groundRand.range(minW, maxW) * W),
+        height: groundRand.range(minH, maxH) * H
+    });
+
+    if (groundStyle === 'smallPeak') addPeak(.07, .16, .07, .16);
+    else if (groundStyle === 'bigPeak') addPeak(.2, .44, .1, .22);
+    else if (groundStyle === 'mixed') {
+        const pc = 1 + Math.floor(groundRand.next() * 3);
+        for (let i = 0; i < pc; i++) {
+            if (groundRand.chance(.35)) addPeak(.18, .38, .09, .2);
+            else addPeak(.05, .16, .06, .15);
+        }
+    }
+
+    // Generate ground heights
+    const groundBase = H * clamp(.016 + env.depth * .01, .008, .035),
+          groundRelief = H * clamp(.03 + roughness * .14 + env.richness * .02, .02, .2);
+    let reliefMult = groundStyle === 'edge' ? .14 : groundStyle === 'bumps' ? .95 : .5,
+        minGroundY = H;
+
+    for (let i = 0; i < count; i++) {
+        const x = i * step, nx = x / Math.max(1, W);
+        const h = fbm1D(baseNoise, nx * 4 + seed * 1e-5, 5, 2.1, .52);
+        const ridgeRaw = fbm1D(ridgeNoise, nx * 7 + 20, 4, 2.2, .55),
+              ridge = Math.pow(clamp(1 - Math.abs(ridgeRaw), 0, 1), 2.35) * .55;
+        const shelfRaw = fbm1D(shelfNoise, nx * 1.6 + 80, 3, 2, .5),
+              shelf = smoothstep(.08, .55, shelfRaw) * .22;
+        const shape = clamp(.18 + h * .38 + ridge * .75 + shelf * .45, 0, 1);
+
+        let pt = 0;
+        for (const peak of peaks) {
+            const dx = x - peak.center, w = Math.max(1, peak.width);
+            pt += peak.height * Math.exp(-(dx * dx) / (2 * w * w));
+        }
+
+        const thickness = groundBase + groundRelief * shape * reliefMult + pt;
+        const y = clamp(H - thickness, H * .36, H - 2);
+        heights[i] = y;
+        if (y < minGroundY) minGroundY = y;
+    }
+
+    // Smooth ground heights
+    const smoothed = new Float32Array(count);
+    for (let i = 0; i < count; i++) {
+        let s = 0, n = 0;
+        for (let j = -2; j <= 2; j++) {
+            const idx = i + j;
+            if (idx >= 0 && idx < count) { s += heights[idx]; n++; }
+        }
+        smoothed[i] = s / Math.max(1, n);
+    }
+
+    minGroundY = H;
+    for (let i = 0; i < count; i++) if (smoothed[i] < minGroundY) minGroundY = smoothed[i];
+
+    // Generate ceiling heights
+    const ceilingBase = H * clamp(.0015 + env.alienness * .001, 0, .006),
+          ceilingRelief = H * clamp(.002 + env.alienness * .01 + roughness * .004, 0, .03);
+    let maxCeil = 0;
+
+    for (let i = 0; i < count; i++) {
+        const x = i * step, nx = x / Math.max(1, W);
+        const maskRaw = fbm1D(ceilingNoise, nx * 3.1 + 140, 4, 2, .5),
+              mask = smoothstep(.38, .86, maskRaw);
+        const detail = fbm1D(baseNoise, nx * 9 + 200, 3, 2.2, .5) * .25;
+        let ch = ceilingBase + ceilingRelief * clamp(mask + detail * mask, 0, 1);
+        ch = clamp(ch, 0, H * .055);
+        ceilingHeights[i] = ch;
+        if (ch > maxCeil) maxCeil = ch;
+    }
+
+    // Generate wall widths
+    const wallBase = W * clamp(.004 + roughness * .004, .002, .012),
+          wallRelief = W * clamp(.012 + roughness * .035 + env.alienness * .02, 0, .055);
+    let maxLeft = 0, maxRight = 0;
+
+    for (let j = 0; j < wallCount; j++) {
+        const y = j * wallStep, ny = y / Math.max(1, H);
+        const lh = fbm1D(leftNoise, ny * 3.6 + 300, 4, 2, .52),
+              lr = fbm1D(ridgeNoise, ny * 8 + 340, 3, 2.2, .55);
+        const lshape = clamp(.18 + lh * .45 + Math.pow(clamp(1 - Math.abs(lr), 0, 1), 2.2) * .4, 0, 1);
+        let lw = wallBase + wallRelief * lshape;
+        if (env.alienness < .25) lw *= .7;
+        lw = clamp(lw, 0, W * .095);
+        leftWidths[j] = lw;
+        if (lw > maxLeft) maxLeft = lw;
+
+        const rh = fbm1D(rightNoise, ny * 3.8 + 380, 4, 2, .52),
+              rr = fbm1D(ridgeNoise, ny * 8.4 + 420, 3, 2.2, .55);
+        const rshape = clamp(.18 + rh * .45 + Math.pow(clamp(1 - Math.abs(rr), 0, 1), 2.2) * .4, 0, 1);
+        let rw = wallBase + wallRelief * rshape;
+        if (env.alienness < .25) rw *= .7;
+        rw = clamp(rw, 0, W * .095);
+        rightWidths[j] = rw;
+        if (rw > maxRight) maxRight = rw;
+    }
+
+    // Generate rocks
+    const rockRand = new Rand((seed ^ 0x9e3779b9) >>> 0);
+    const rockDensity = clamp(roughness * .65 + env.richness * .25 + env.flow * .12, 0, 1);
+    const rockCount = Math.floor(clamp(W / lerp(160, 60, rockDensity), 3, 34));
+    const rocks = [];
+
+    for (let i = 0; i < rockCount; i++) {
+        let x = rockRand.range(0, W);
+        const gy = sampleH(smoothed, step, x);
+        const lx = sampleH(leftWidths, wallStep, gy) + 4,
+              rx = W - sampleH(rightWidths, wallStep, gy) - 4;
+        if (rx > lx) x = clamp(x, lx, rx); else x = W * .5;
+
+        const radius = clamp(Math.pow(rockRand.next(), 2.3) * lerp(6, 24, roughness) + 2, 1.5, 28),
+              y = gy + radius * .22;
+        const vCount = Math.floor(rockRand.range(6, 11)), vertices = [];
+        for (let v = 0; v < vCount; v++) {
+            const a = (v / vCount) * CONFIG.TAU, rad = radius * rockRand.range(.62, 1.25);
+            vertices.push({ x: Math.cos(a) * rad, y: Math.sin(a) * rad * .62 });
+        }
+        rocks.push({
+            x, y, radius, vertices,
+            hueShift: rockRand.range(-20, 20),
+            glow: clamp(env.alienness * rockRand.next() * .35, 0, .35)
+        });
+    }
+
+    const hue = (204 + env.toxicity * 55 + env.alienness * 48) % 360;
+
+    return {
+        step, wallStep, heights: smoothed, ceilingHeights,
+        leftWidths, rightWidths, rocks, roughness, hue,
+        minGroundY, maxCeil, maxLeft, maxRight
+    };
+}
+
+// Render terrain to offscreen canvas
+function renderTerrain(env) {
+    const W = safeW(), H = safeH();
+    terrainCanvas.width = W;
+    terrainCanvas.height = H;
+    terrainCtx.clearRect(0, 0, W, H);
+
+    if (!terrain) return;
+    const t = terrain;
+    const topL = clamp(7 + env.light * 16 + env.richness * 5, 4, 34);
+
+    // Ceiling
+    if (t.maxCeil > .5) {
+        terrainCtx.beginPath();
+        terrainCtx.moveTo(0, 0);
+        for (let i = 0; i < t.ceilingHeights.length; i++)
+            terrainCtx.lineTo(Math.min(W, i * t.step), t.ceilingHeights[i]);
+        terrainCtx.lineTo(W, 0);
+        terrainCtx.closePath();
+        const cg = terrainCtx.createLinearGradient(0, 0, 0, Math.max(8, t.maxCeil + 18));
+        cg.addColorStop(0, `hsla(${t.hue},50%,${topL * .75}%,.58)`);
+        cg.addColorStop(1, `hsla(${(t.hue + 18) % 360},55%,${topL * .45}%,.24)`);
+        terrainCtx.fillStyle = cg;
+        terrainCtx.fill();
+    }
+
+    // Left wall
+    if (t.maxLeft > .5) {
+        terrainCtx.beginPath();
+        terrainCtx.moveTo(0, 0);
+        terrainCtx.lineTo(t.leftWidths[0], 0);
+        for (let j = 1; j < t.leftWidths.length; j++)
+            terrainCtx.lineTo(t.leftWidths[j], Math.min(H, j * t.wallStep));
+        terrainCtx.lineTo(t.leftWidths[t.leftWidths.length - 1], H);
+        terrainCtx.lineTo(0, H);
+        terrainCtx.closePath();
+        const lg = terrainCtx.createLinearGradient(0, 0, Math.max(20, t.maxLeft + 25), 0);
+        lg.addColorStop(0, `hsla(${t.hue},45%,${topL * .72}%,.88)`);
+        lg.addColorStop(1, `hsla(${(t.hue + 16) % 360},48%,${topL * .45}%,.42)`);
+        terrainCtx.fillStyle = lg;
+        terrainCtx.fill();
+    }
+
+    // Right wall
+    if (t.maxRight > .5) {
+        terrainCtx.beginPath();
+        terrainCtx.moveTo(W, 0);
+        terrainCtx.lineTo(W - t.rightWidths[0], 0);
+        for (let j = 1; j < t.rightWidths.length; j++)
+            terrainCtx.lineTo(W - t.rightWidths[j], Math.min(H, j * t.wallStep));
+        terrainCtx.lineTo(W - t.rightWidths[t.rightWidths.length - 1], H);
+        terrainCtx.lineTo(W, H);
+        terrainCtx.closePath();
+        const rg = terrainCtx.createLinearGradient(W, 0, W - Math.max(20, t.maxRight + 25), 0);
+        rg.addColorStop(0, `hsla(${t.hue},45%,${topL * .72}%,.88)`);
+        rg.addColorStop(1, `hsla(${(t.hue + 16) % 360},48%,${topL * .45}%,.42)`);
+        terrainCtx.fillStyle = rg;
+        terrainCtx.fill();
+    }
+
+    // Ground
+    terrainCtx.beginPath();
+    terrainCtx.moveTo(0, t.heights[0]);
+    for (let i = 1; i < t.heights.length; i++)
+        terrainCtx.lineTo(Math.min(W, i * t.step), t.heights[i]);
+    terrainCtx.lineTo(W, H);
+    terrainCtx.lineTo(0, H);
+    terrainCtx.closePath();
+    const gg = terrainCtx.createLinearGradient(0, Math.max(0, t.minGroundY - 6), 0, H);
+    gg.addColorStop(0, `hsla(${t.hue},42%,${topL}%,.98)`);
+    gg.addColorStop(.35, `hsla(${(t.hue + 14) % 360},48%,${topL * .62}%,.98)`);
+    gg.addColorStop(1, `hsla(${(t.hue + 28) % 360},60%,3%,1)`);
+    terrainCtx.fillStyle = gg;
+    terrainCtx.fill();
+
+    // Ground layers
+    for (let layer = 1; layer <= 2; layer++) {
+        terrainCtx.beginPath();
+        for (let i = 0; i < t.heights.length; i++) {
+            const x = Math.min(W, i * t.step),
+                  y = t.heights[i] + layer * lerp(5, 12, t.roughness) + Math.sin(i * .32 + layer * 2.1) * 2;
+            if (i === 0) terrainCtx.moveTo(x, y); else terrainCtx.lineTo(x, y);
+        }
+        terrainCtx.lineTo(W, H);
+        terrainCtx.lineTo(0, H);
+        terrainCtx.closePath();
+        terrainCtx.fillStyle = `hsla(${(t.hue + layer * 14) % 360},48%,${Math.max(3, topL - layer * 4)}%,.12)`;
+        terrainCtx.fill();
+    }
+
+    // Ground highlight
+    terrainCtx.beginPath();
+    for (let i = 0; i < t.heights.length; i++) {
+        const x = Math.min(W, i * t.step);
+        if (i === 0) terrainCtx.moveTo(x, t.heights[i]); else terrainCtx.lineTo(x, t.heights[i]);
+    }
+    terrainCtx.strokeStyle = `hsla(${(t.hue - 15 + 360) % 360},70%,${topL + 18}%,${.12 + env.light * .16})`;
+    terrainCtx.lineWidth = 1.5;
+    terrainCtx.stroke();
+
+    // Rocks
+    for (const rock of t.rocks) {
+        terrainCtx.save();
+        terrainCtx.translate(rock.x, rock.y);
+        terrainCtx.beginPath();
+        terrainCtx.moveTo(rock.vertices[0].x, rock.vertices[0].y);
+        for (let i = 1; i < rock.vertices.length; i++)
+            terrainCtx.lineTo(rock.vertices[i].x, rock.vertices[i].y);
+        terrainCtx.closePath();
+        const rockL = clamp(7 + env.light * 10, 4, 22);
+        terrainCtx.fillStyle = `hsla(${(t.hue + rock.hueShift + 360) % 360},26%,${rockL}%,.92)`;
+        terrainCtx.fill();
+
+        if (rock.glow > .02) {
+            terrainCtx.globalCompositeOperation = 'lighter';
+            const glowR = rock.radius * 2.1;
+            const grad = terrainCtx.createRadialGradient(0, 0, 0, 0, 0, Math.max(1, glowR));
+            grad.addColorStop(0, `hsla(${(t.hue + 60) % 360},100%,70%,${rock.glow * .12})`);
+            grad.addColorStop(1, `hsla(${(t.hue + 60) % 360},100%,70%,0)`);
+            terrainCtx.fillStyle = grad;
+            terrainCtx.beginPath();
+            terrainCtx.arc(0, 0, glowR, 0, CONFIG.TAU);
+            terrainCtx.fill();
+            terrainCtx.globalCompositeOperation = 'source-over';
+        }
+        terrainCtx.restore();
+    }
+
+    // Ambient particles
+    const sr = new Rand((env.seed ^ 0xd1ce) >>> 0);
+    const sc = Math.floor(clamp(W * lerp(.06, .24, env.richness), 30, 380));
+    for (let i = 0; i < sc; i++) {
+        let x = sr.range(0, W);
+        const yBase = groundYAt(x);
+        const lx = leftWallXAt(yBase) + 3, rx = rightWallXAt(yBase) - 3;
+        if (rx > lx) x = clamp(x, lx, rx);
+        const y = yBase + sr.range(-3, 12), r = sr.range(.35, 1.3);
+        terrainCtx.fillStyle = `hsla(${(t.hue + sr.range(-20, 30) + 360) % 360},60%,${topL + 18}%,${sr.range(.03, .09)})`;
+        terrainCtx.beginPath();
+        terrainCtx.arc(x, y, r, 0, CONFIG.TAU);
+        terrainCtx.fill();
+    }
+}
+
+// Build complete terrain
+function buildTerrain(env) {
+    terrain = generateTerrainData(env);
+    renderTerrain(env);
+}
+
+
+/**
+ * Plants - Procedural flora generation with phenotypes
+ */
+
+"use strict";
+
+// Plant archetypes with weights based on environment
+const ARCHETYPES = [
+    { id: 'flow_streamliner', weight: e => .12 + e.flow * 1.3 + (1 - e.depth) * .12, bodyPlan: 'rooted',
+      genes: { height: [75, 26], thickness: [4, 1.8], flex: [.86, .08], branchProb: [.18, .1], maxDepth: [1.8, .7],
+               branchAngle: [.32, .14], curl: [.12, .08], leafDensity: [.22, .12], leafSize: [6.5, 2.2],
+               buoyancy: [.14, .1], glow: [.04, .04], hue: [170, 45] } },
+    { id: 'phototropic_canopy', weight: e => .1 + e.light * 1.05 + (1 - e.flow) * .45 + e.nutrients * .25, bodyPlan: 'rooted',
+      genes: { height: [150, 55], thickness: [5.5, 2.5], flex: [.52, .16], branchProb: [.42, .16], maxDepth: [3.1, .9],
+               branchAngle: [.7, .24], curl: [.18, .12], leafDensity: [.62, .18], leafSize: [9, 3.2],
+               buoyancy: [.3, .16], glow: [.06, .06], hue: [130, 50] } },
+    { id: 'deep_sparse', weight: e => .08 + e.depth * 1.15 + (1 - e.light) * .65 + e.toxicity * .12, bodyPlan: 'rooted',
+      genes: { height: [120, 60], thickness: [2.8, 1.2], flex: [.65, .18], branchProb: [.2, .12], maxDepth: [2.5, .9],
+               branchAngle: [.45, .18], curl: [.35, .2], leafDensity: [.16, .1], leafSize: [4.5, 1.8],
+               buoyancy: [.2, .14], glow: [.22, .16], translucency: [.65, .2], hue: [205, 55] } },
+    { id: 'floating_mat', weight: e => .07 + (1 - e.flow) * .7 + e.nutrients * .8 + e.light * .3, bodyPlan: 'floating',
+      genes: { height: [70, 30], thickness: [3.2, 1.5], flex: [.75, .14], branchProb: [.55, .18], maxDepth: [2.8, .9],
+               branchAngle: [1.05, .25], curl: [.32, .18], leafDensity: [.72, .18], leafSize: [7.5, 2.8],
+               buoyancy: [.75, .15], glow: [.1, .08], hue: [150, 55] } },
+    { id: 'crevice_clinger', weight: e => .1 + e.alienness * .75 + e.flow * .35 + (1 - e.light) * .3, bodyPlan: 'rooted',
+      genes: { height: [70, 32], thickness: [3.4, 1.6], flex: [.7, .16], branchProb: [.35, .16], maxDepth: [2.8, .9],
+               branchAngle: [.78, .26], curl: [.42, .2], leafDensity: [.36, .16], leafSize: [5.8, 2.4],
+               buoyancy: [.22, .14], glow: [.2, .16], hue: [190, 60] } },
+    { id: 'toxic_alien', weight: e => .05 + e.toxicity * .9 + e.alienness * 1.1 + e.depth * .15, bodyPlan: 'rooted',
+      genes: { height: [95, 50], thickness: [4.6, 2.4], flex: [.6, .2], branchProb: [.38, .18], maxDepth: [3.2, 1],
+               branchAngle: [.85, .3], curl: [.65, .22], leafDensity: [.36, .18], leafSize: [6.5, 2.8],
+               buoyancy: [.45, .2], glow: [.5, .22], translucency: [.65, .2], hue: [285, 75] } }
+];
+
+// Default gene ranges
+const DEFAULT_GENES = {
+    height: [90, 35], thickness: [4.5, 2], flex: [.5, .2], branchProb: [.35, .18],
+    maxDepth: [2.4, .9], branchAngle: [.55, .25], curl: [.2, .15], symmetry: [0, .5],
+    leafDensity: [.4, .2], leafSize: [6.5, 2.5], leafAspect: [1, .4],
+    buoyancy: [.25, .2], glow: [.08, .08], translucency: [.4, .25], hue: [160, 70], sat: [55, 25]
+};
+
+// Biome definitions
+const BIOME_DEFS = {
+    surface: { name: 'Sunlit Shallows', yMin: 0, yMax: .32 },
+    reef: { name: 'Twilight Reef', yMin: .32, yMax: .72 },
+    abyss: { name: 'Abyssal Vents', yMin: .72, yMax: 1 }
+};
+
+// Richness presets
+const RICHNESS_PRESETS = { restricted: .05, lean: .28, balanced: .52, rich: .76, lush: .94 };
+const RICHNESS_LABELS = { restricted: 'Restricted', lean: 'Lean', balanced: 'Balanced', rich: 'Rich', lush: 'Lush' };
+
+// Get biome at Y position
+function getBiomeAt(y) {
+    const r = y / safeH();
+    return r < .32 ? 'surface' : r < .72 ? 'reef' : 'abyss';
+}
+
+// Calculate richness from seed
+function seedRichness(seed) {
+    const r = new Rand((seed >>> 0) ^ 0x9e3779b9), cat = r.next(), jit = r.next();
+    if (cat < .22) return { value: clamp(.04 + jit * .14, 0, 1), label: 'Restricted' };
+    if (cat < .44) return { value: clamp(.24 + jit * .14, 0, 1), label: 'Lean' };
+    if (cat < .72) return { value: clamp(.45 + jit * .14, 0, 1), label: 'Balanced' };
+    if (cat < .9) return { value: clamp(.65 + jit * .16, 0, 1), label: 'Rich' };
+    return { value: clamp(.86 + jit * .12, 0, 1), label: 'Lush' };
+}
+
+// Get richness value
+function getRichness(seed, mode) {
+    if (mode === 'auto') return seedRichness(seed);
+    return { value: RICHNESS_PRESETS[mode] || .5, label: RICHNESS_LABELS[mode] || 'Custom' };
+}
+
+// Choose nutrition type
+function chooseNutrition(arch, env, rng) {
+    return rng.pickWeighted([
+        { item: 'photo', w: .55 + env.light * .85 + (arch.id === 'phototropic_canopy' ? 1.15 : 0) },
+        { item: 'mixotroph', w: .22 + env.alienness * .35 + env.nutrients * .25 },
+        { item: 'chemo', w: .08 + env.toxicity * .7 + env.nutrients * .38 + env.depth * .3 + env.alienness * .55 + (arch.id === 'toxic_alien' ? .9 : 0) },
+        { item: 'detritus', w: .08 + env.nutrients * .55 + env.flow * .3 + (1 - env.light) * .45 + (arch.id === 'floating_mat' ? .35 : 0) },
+        { item: 'filter', w: .06 + env.flow * .75 + env.nutrients * .35 + (1 - env.light) * .18 + (arch.id === 'flow_streamliner' ? .55 : 0) }
+    ]);
+}
+
+// Choose size strategy
+function chooseSizeStrategy(nut, arch, env, rng) {
+    if (rng.chance(.12 + env.light * .18 + (arch.id === 'phototropic_canopy' ? .16 : 0))) return 'compact';
+    if (rng.chance(.1 + (nut === 'chemo' ? .18 : 0) + (nut === 'filter' ? .14 : 0) + (arch.id === 'deep_sparse' ? .24 : 0))) return 'reach';
+    if (rng.chance(.1 + (nut === 'detritus' ? .18 : 0) + (nut === 'mixotroph' ? .14 : 0) + (arch.id === 'floating_mat' ? .18 : 0))) return 'bulk';
+    return 'balanced';
+}
+
+// Nutrition hue offset
+function nutritionHueOffset(n) {
+    return n === 'chemo' ? 42 : n === 'detritus' ? 18 : n === 'filter' ? 10 : n === 'mixotroph' ? 14 : 0;
+}
+
+// Make anchor weights
+function makeAnchorWeights(archId, bodyPlan, env, rng) {
+    if (bodyPlan === 'floating') return { floating: 1 };
+    let g = 1, l = .22, r = .22, c = .05;
+    if (archId === 'crevice_clinger') { g = .45; l = 1.15; r = 1.15; c = .35; }
+    else if (archId === 'toxic_alien') { g = .8; l = .7; r = .7; c = .22; }
+    else if (archId === 'deep_sparse') { g = 1.2; l = .35; r = .35; c = .1; }
+    else if (archId === 'flow_streamliner') { g = 1.35; l = .14; r = .14; c = .02; }
+    const wb = .35 + env.alienness * .55 + env.richness * .3 + rng.next() * .12;
+    l *= wb; r *= wb; c *= .3 + env.alienness * .65 + rng.next() * .1;
+    return { ground: g, leftWall: l, rightWall: r, ceiling: c };
+}
+
+// Pick anchor point
+function pickAnchor(w, rng) {
+    const items = [];
+    for (const k in w) items.push({ item: k, w: Math.max(0, w[k]) });
+    return rng.pickWeighted(items);
+}
+
+// Generate species pool
+function generateSpeciesPool(env) {
+    const count = clamp(Math.floor(lerp(5, 30, env.richness)), 3, 30);
+    const pool = [];
+    for (let i = 0; i < count; i++) {
+        const br = new Rand((env.seed ^ (0x9e3779b9 + i * 104729)) >>> 0);
+        const arch = br.pickWeighted(ARCHETYPES.map(a => ({ item: a, w: Math.max(0, a.weight(env)) + br.next() * .18 })));
+        const genome = { bodyPlan: arch.bodyPlan || 'rooted' };
+        for (const key in CONFIG.PLANT_LIMITS) {
+            const [min, max] = CONFIG.PLANT_LIMITS[key];
+            const dist = (arch.genes && arch.genes[key]) || DEFAULT_GENES[key];
+            genome[key] = br.gauss(dist[0], dist[1], min, max);
+        }
+        const blueprint = { maxDepth: genome.maxDepth, branchAngle: genome.branchAngle, curl: genome.curl,
+                           branchProb: genome.branchProb, symmetry: genome.symmetry };
+        const aw = makeAnchorWeights(arch.id, genome.bodyPlan, env, br);
+        const pa = pickAnchor(aw, br);
+        const vc = clamp(.06 + env.alienness * .18 + (arch.id === 'crevice_clinger' ? .28 : 0) + (pa === 'ground' ? .04 : .2), 0, .8);
+        const nut = chooseNutrition(arch, env, br);
+        const ss = chooseSizeStrategy(nut, arch, env, br);
+        const comp = ss === 'compact' ? br.range(.55, .95) : br.range(0, .22);
+        pool.push({
+            id: i, archetypeId: arch.id, genome, blueprint, anchorWeights: aw, preferredAnchor: pa,
+            vineChance: vc, abundance: br.range(.6, 1.7) * lerp(.7, 1.35, env.richness),
+            patchRadius: br.range(.05, .2), preferredFloatT: br.range(.2, .7),
+            nutrition: nut, sizeStrategy: ss, compactness: comp, homeBiome: biomeForArch(arch.id)
+        });
+    }
+    return pool;
+}
+
+// Get biome for archetype
+function biomeForArch(id) {
+    if (['floating_mat', 'flow_streamliner'].includes(id)) return 'surface';
+    if (['deep_sparse', 'toxic_alien'].includes(id)) return 'abyss';
+    return 'reef';
+}
+
+// Generate patches
+function generatePatches(env, pool) {
+    const pr = new Rand((env.seed ^ 0x7a7c4e5) >>> 0);
+    const bp = Math.min(pool.length, Math.max(4, env.plants)), ep = Math.floor(env.plants / 8);
+    const pc = clamp(bp + ep, 1, 70);
+    const patches = [], si = pool.map(s => ({ item: s, w: s.abundance }));
+    if (pc >= pool.length) {
+        for (const sp of pool) patches.push(makePatch(env, sp, pr));
+    } else {
+        for (let i = 0; i < pc; i++) patches.push(makePatch(env, pr.pickWeighted(si), pr));
+    }
+    let extra = pc - patches.length;
+    while (extra > 0) { patches.push(makePatch(env, pr.pickWeighted(si), pr)); extra--; }
+    return patches;
+}
+
+// Make a patch
+function makePatch(env, species, rng) {
+    const W = safeW(), H = safeH();
+    const radius = Math.max(18, species.patchRadius * Math.min(W, H) * rng.range(.7, 1.3));
+    const biome = BIOME_DEFS[species.homeBiome || 'reef'];
+    let yMin = H * biome.yMin + 30, yMax = H * biome.yMax - 30;
+    if (yMax <= yMin) { yMin = H * .3; yMax = H * .7; }
+    let anchor = species.preferredAnchor;
+    if (species.genome.bodyPlan !== 'floating' && rng.chance(.25))
+        anchor = pickAnchor(species.anchorWeights, rng);
+    let cx = W * .5, cy = H * .5;
+    if (anchor === 'floating') {
+        cx = rng.range(W * .1, W * .9);
+        cy = lerp(yMin, Math.min(yMax, H * .4), species.preferredFloatT) + rng.range(-H * .04, H * .04);
+    } else if (anchor === 'ground') {
+        cx = rng.range(W * .08, W * .92);
+        cy = clamp(groundYAt(cx), yMin, yMax);
+    } else if (anchor === 'leftWall') {
+        cy = rng.range(yMin, yMax);
+        cx = leftWallXAt(cy) + radius * .08;
+    } else if (anchor === 'rightWall') {
+        cy = rng.range(yMin, yMax);
+        cx = rightWallXAt(cy) - radius * .08;
+    } else if (anchor === 'ceiling') {
+        cx = rng.range(W * .1, W * .9);
+        cy = clamp(ceilingYAt(cx), yMin, yMax);
+    }
+    return { species, anchor, cx, cy, radius, weight: species.abundance * rng.range(.75, 1.35) };
+}
+
+// Place at anchor
+function placeAtAnchor(anchor, cx, cy, radius, rng, bodyPlan, pheno) {
+    const W = safeW(), H = safeH();
+    const out = { anchor, baseAngle: -Math.PI / 2, targetAngle: -Math.PI / 2, surfaceScale: 1 };
+    if (bodyPlan === 'floating' || anchor === 'floating') {
+        out.anchor = 'floating';
+        let x = cx + rng.gauss(0, radius * .3), y = cy + rng.gauss(0, radius * .22);
+        y = clamp(y, Math.max(18, ceilingYAt(x) + 18), Math.max(19, groundYAt(x) - 22));
+        const lx = leftWallXAt(y) + 14, rx = rightWallXAt(y) - 14;
+        if (rx > lx) x = clamp(x, lx, rx); else x = W * .5;
+        out.x = x; out.y = y;
+        out.baseAngle = rng.range(0, CONFIG.TAU);
+        out.targetAngle = out.baseAngle;
+        out.surfaceScale = 1;
+        return out;
+    }
+    if (anchor === 'ground') {
+        let lX = leftWallXAt(H * .97) + 14, rX = rightWallXAt(H * .97) - 14;
+        if (rX <= lX) { lX = W * .25; rX = W * .75; }
+        out.x = clamp(cx + rng.gauss(0, radius * .35), lX, rX);
+        out.y = groundYAt(out.x) + rng.range(-1, 4);
+        out.baseAngle = -Math.PI / 2;
+        out.targetAngle = -Math.PI / 2 + (pheno ? pheno.currentLean : 0);
+        out.surfaceScale = 1;
+    } else if (anchor === 'leftWall') {
+        out.y = clamp(cy + rng.gauss(0, radius * .35), H * .14, H * .96);
+        out.x = leftWallXAt(out.y) + rng.range(-2, 4);
+        out.baseAngle = 0;
+        out.targetAngle = rng.range(-.55, .35);
+        out.surfaceScale = .6;
+    } else if (anchor === 'rightWall') {
+        out.y = clamp(cy + rng.gauss(0, radius * .35), H * .14, H * .96);
+        out.x = rightWallXAt(out.y) + rng.range(-4, 2);
+        out.baseAngle = Math.PI;
+        out.targetAngle = Math.PI + rng.range(-.55, .35);
+        out.surfaceScale = .6;
+    } else {
+        let lX = leftWallXAt(H * .06) + 18, rX = rightWallXAt(H * .06) - 18;
+        if (rX <= lX) { lX = W * .3; rX = W * .7; }
+        out.x = clamp(cx + rng.gauss(0, radius * .35), lX, rX);
+        out.y = ceilingYAt(out.x) + rng.range(-1, 3);
+        out.baseAngle = Math.PI / 2;
+        out.targetAngle = Math.PI / 2 + rng.range(-.35, .35);
+        out.surfaceScale = .52;
+    }
+    return out;
+}
+
+// Plant class
+class Plant {
+    constructor(env, worldSeed, index, species, patch) {
+        this.env = env;
+        this.species = species;
+        this.patch = patch;
+        this.rng = new Rand((worldSeed + index * 7919 + env.plants * 13 + ((species && species.id) || 0) * 101) >>> 0);
+        this.anchor = 'ground';
+        this.baseAngle = -Math.PI / 2;
+        this.targetAngle = -Math.PI / 2;
+        this.surfaceScale = 1;
+        this.isVine = false;
+        if (species) {
+            this.archetype = { id: species.archetypeId, bodyPlan: species.genome.bodyPlan };
+            this.genome = { ...species.genome };
+            Object.assign(this.genome, species.blueprint);
+            this.nutrition = species.nutrition || 'photo';
+            this.sizeStrategy = species.sizeStrategy || 'balanced';
+            this.compactness = species.compactness || 0;
+        } else {
+            this.selectArchetype();
+            this.sampleGenome();
+            this.nutrition = chooseNutrition(this.archetype, this.env, this.rng);
+            this.sizeStrategy = chooseSizeStrategy(this.nutrition, this.archetype, this.env, this.rng);
+            this.compactness = this.sizeStrategy === 'compact' ? this.rng.range(.55, .95) : this.rng.range(0, .22);
+        }
+        this.mutateGenome();
+        this.solvePhenotype();
+        this.place();
+        this.build();
+    }
+
+    selectArchetype() {
+        this.archetype = this.rng.pickWeighted(ARCHETYPES.map(a => ({
+            item: a, w: Math.max(0, a.weight(this.env)) + this.rng.next() * .18
+        })));
+    }
+
+    sampleGenome() {
+        this.genome = { bodyPlan: this.archetype.bodyPlan || 'rooted' };
+        for (const k in CONFIG.PLANT_LIMITS) {
+            const [min, max] = CONFIG.PLANT_LIMITS[k];
+            const dist = (this.archetype.genes && this.archetype.genes[k]) || DEFAULT_GENES[k];
+            this.genome[k] = this.rng.gauss(dist[0], dist[1], min, max);
+        }
+    }
+
+    mutateGenome() {
+        const m = this.env.mutation;
+        if (m <= 0) return;
+        const bk = ['maxDepth', 'branchAngle', 'curl', 'branchProb', 'symmetry'];
+        for (const k in CONFIG.PLANT_LIMITS) {
+            if (this.species && bk.includes(k)) continue;
+            if (this.rng.chance(m * .55)) {
+                const [min, max] = CONFIG.PLANT_LIMITS[k];
+                this.genome[k] = clamp(this.genome[k] + this.rng.gauss(0, (max - min) * .06 * m), min, max);
+            }
+        }
+    }
+
+    solvePhenotype() {
+        const g = this.genome, e = this.env, rich = typeof e.richness === 'number' ? e.richness : .5;
+        const nut = this.nutrition || 'photo', strat = this.sizeStrategy || 'balanced', comp = clamp(this.compactness || 0, 0, 1);
+        const photo = nut === 'photo' || nut === 'mixotroph';
+        const le = clamp(e.light, 0, 1), ce = clamp(e.nutrients * .35 + e.toxicity * .3 + e.depth * .2 + e.flow * .15, 0, 1),
+              de = clamp(e.nutrients * .38 + e.flow * .34 + (1 - e.light) * .28, 0, 1),
+              fe = clamp(e.flow * .55 + e.nutrients * .35 + (1 - e.depth) * .1, 0, 1);
+        let energy = .5;
+        if (nut === 'photo') energy = le;
+        else if (nut === 'mixotroph') energy = clamp(le * .6 + Math.max(ce, de) * .55, 0, 1);
+        else if (nut === 'chemo') energy = ce;
+        else if (nut === 'detritus') energy = de;
+        else if (nut === 'filter') energy = fe;
+        const eq = clamp(energy * .78 + rich * .22, 0, 1), stress = clamp(1 - eq, 0, 1);
+        let ll = photo ? lerp(.28, 1.3, e.light) : lerp(.9, 1.08, 1 - e.light);
+        let dl = photo ? lerp(1.18, .42, e.depth) : (nut === 'chemo' ? lerp(.88, 1.22, e.depth) : lerp(1.05, .82, e.depth));
+        let nl = photo ? lerp(.55, 1.35, e.nutrients) : lerp(.75, 1.35, e.nutrients);
+        let rf = 1, bf = 1;
+        if (strat === 'reach') { rf = lerp(1, 2.6, stress); bf = lerp(1, .55, stress); }
+        else if (strat === 'bulk') { rf = lerp(1, .68, stress); bf = lerp(1, 2.4, stress); }
+        else if (strat === 'compact') { rf = lerp(.82, .42, comp); bf = lerp(1, 1.18, comp); }
+        else { rf = lerp(.95, 1.35, stress * .45); bf = lerp(.95, 1.25, stress * .35); }
+        const chp = lerp(1, .28, comp);
+        const p = {};
+        const maxH = Math.max(90, safeH() * (strat === 'reach' ? .95 : .68));
+        p.height = clamp(g.height * ll * dl * nl * lerp(.7, 1.22, rich) * rf * chp, 14, maxH);
+        p.radius = g.bodyPlan === 'floating' ? p.height * clamp(.34 * bf, .22, .8) : p.height;
+        p.thickness = clamp(g.thickness * lerp(.62, 1.22, e.nutrients) * lerp(.85, 1.12, rich) * bf, .4, 16);
+        p.flex = clamp(g.flex * .62 + e.flow * .44, 0, 1);
+        p.branchProb = clamp(g.branchProb * lerp(.45, 1.3, e.nutrients) * lerp(1.05, .55, e.flow) * lerp(.55, 1.45, rich) *
+                            (strat === 'bulk' ? 1.18 : 1) * (strat === 'reach' ? .82 : 1), 0, 1);
+        p.maxDepth = clamp(Math.round(g.maxDepth + (rich - .5) + (strat === 'bulk' ? .5 : 0) - comp * .7), 1, 4);
+        p.branchAngle = g.branchAngle;
+        p.curl = clamp(g.curl * .55 + e.alienness * .45, 0, 1);
+        p.leafDensity = clamp(g.leafDensity * lerp(.35, 1.25, photo ? e.light : eq) * lerp(1.12, .5, e.flow) *
+                             lerp(.42, 1.62, rich) * (strat === 'compact' ? lerp(1, 1.45, comp) : 1), 0, 1);
+        p.leafSize = g.leafSize * lerp(.55, 1.25, photo ? e.light : eq) * lerp(1.15, .65, e.flow) * lerp(.68, 1.22, rich) *
+                    (strat === 'bulk' ? lerp(1, 1.75, stress) : 1) * (strat === 'reach' ? lerp(1, .72, stress) : 1);
+        const lb = g.bodyPlan === 'floating' ? p.radius : p.height;
+        const mlb = clamp(lb * .085 + rich * 2, 1.8, 12.5);
+        const ml = clamp(mlb * (strat === 'bulk' ? lerp(1, 1.55, stress) : 1), 1.8, 22);
+        p.leafSize = clamp(p.leafSize, 1.1, ml);
+        p.leafAspect = clamp(g.leafAspect, .2, 2.4);
+        p.buoyancy = clamp(g.buoyancy * lerp(1.1, .7, e.depth) * lerp(.85, 1.15, rich), 0, 1);
+        p.glow = clamp(g.glow * .36 + e.alienness * .42 + (1 - e.light) * .22 + e.toxicity * .1 + rich * .06 +
+                      (nut === 'chemo' ? .1 : 0), 0, 1);
+        p.translucency = g.translucency;
+        p.currentLean = e.flow * lerp(.12, .9, p.flex) * (g.bodyPlan === 'rooted' ? 1 : .25);
+        let h = g.hue + e.depth * 65 + e.toxicity * e.alienness * 125 + nutritionHueOffset(nut);
+        h %= 360; if (h < 0) h += 360;
+        p.hue = h;
+        p.baseSat = clamp(g.sat * .55 + e.alienness * 22 + rich * 8, 5, 100);
+        p.baseLight = clamp(9 + rich * 4 - e.depth * 15 + p.glow * 16 + (photo ? e.light * 6 : 0), 4, 82);
+        p.baseAlpha = clamp(.42 + (1 - p.translucency) * .42, .22, .94);
+        p.phase = this.rng.range(0, CONFIG.TAU);
+        p.swaySpeed = lerp(.45, 1.5, e.flow) + p.glow * .2;
+        this.phenotype = p;
+    }
+
+    chooseAnchor() {
+        const e = this.env;
+        const w = .16 + e.alienness * .18 + e.richness * .1 + e.flow * .05;
+        const c = .02 + e.alienness * .06 + (1 - e.light) * .02;
+        this.anchor = this.rng.pickWeighted([
+            { item: 'ground', w: 1 }, { item: 'leftWall', w },
+            { item: 'rightWall', w }, { item: 'ceiling', w: c }
+        ]);
+    }
+
+    place() {
+        if (this.patch) this.placeFromPatch(); else this.placeWild();
+        this.applyVineLogic();
+        this.applyZScaleAndCaps();
+    }
+
+    placeFromPatch() {
+        const p = this.patch;
+        const pl = placeAtAnchor(p.anchor, p.cx, p.cy, p.radius, this.rng, this.genome.bodyPlan, this.phenotype);
+        this.anchor = pl.anchor; this.x = pl.x; this.y = pl.y;
+        this.baseAngle = pl.baseAngle; this.targetAngle = pl.targetAngle; this.surfaceScale = pl.surfaceScale;
+    }
+
+    placeWild() {
+        const W = safeW(), H = safeH();
+        if (this.genome.bodyPlan === 'floating') {
+            const pl = placeAtAnchor('floating', this.rng.range(W * .1, W * .9), this.rng.range(H * .16, H * .58),
+                                    40, this.rng, this.genome.bodyPlan, this.phenotype);
+            this.anchor = pl.anchor; this.x = pl.x; this.y = pl.y;
+            this.baseAngle = pl.baseAngle; this.targetAngle = pl.targetAngle; this.surfaceScale = pl.surfaceScale;
+            return;
+        }
+        this.chooseAnchor();
+        const pl = placeAtAnchor(this.anchor, W * .5, H * .5, Math.min(W, H) * .42,
+                                this.rng, this.genome.bodyPlan, this.phenotype);
+        this.x = pl.x; this.y = pl.y;
+        this.baseAngle = pl.baseAngle; this.targetAngle = pl.targetAngle; this.surfaceScale = pl.surfaceScale;
+    }
+
+    applyVineLogic() {
+        if (this.genome.bodyPlan === 'floating') { this.isVine = false; return; }
+        const e = this.env, rich = typeof e.richness === 'number' ? e.richness : .5;
+        let vc;
+        if (this.species) {
+            vc = this.species.vineChance;
+        } else {
+            const ab = this.archetype && (this.archetype.id === 'crevice_clinger' || this.archetype.id === 'toxic_alien') ? .18 : .05;
+            const avb = this.anchor === 'ground' ? .08 : this.anchor === 'ceiling' ? .2 : .26;
+            vc = clamp(.08 + e.alienness * .2 + rich * .1 + ab + avb, 0, .75);
+        }
+        this.isVine = this.rng.chance(vc);
+        if (!this.isVine) return;
+        const p = this.phenotype;
+        if (this.anchor === 'leftWall' || this.anchor === 'rightWall') {
+            const v = this.rng.chance(.62) ? -Math.PI / 2 : Math.PI / 2;
+            this.baseAngle = v + this.rng.range(-.55, .55);
+            this.targetAngle = v + this.rng.range(-.28, .28);
+        } else if (this.anchor === 'ceiling') {
+            const h = this.rng.chance(.5) ? 0 : Math.PI;
+            this.baseAngle = h + this.rng.range(-.45, .45);
+            this.targetAngle = h + this.rng.range(-.25, .25);
+        } else {
+            const h = this.rng.chance(.5) ? 0 : Math.PI;
+            const up = this.rng.chance(.65);
+            this.baseAngle = h + this.rng.range(-.35, .35);
+            this.targetAngle = h + (up ? this.rng.range(-.85, -.15) : this.rng.range(.1, .65));
+        }
+        p.height *= lerp(1.05, 1.3, rich);
+        p.thickness *= .72;
+        p.flex = clamp(p.flex * 1.15, 0, 1);
+        p.curl = clamp(p.curl * .55 + .45, 0, 1);
+        p.branchProb = clamp(p.branchProb * 1.18, 0, 1);
+        p.leafDensity = clamp(p.leafDensity * 1.12, 0, 1);
+        p.leafSize *= .85;
+        p.maxDepth = clamp(p.maxDepth + 1, 1, 5);
+    }
+
+    applyZScaleAndCaps() {
+        const W = safeW(), H = safeH();
+        this.z = this.rng.range(.65, 1.35);
+        this.phenotype.height *= this.z;
+        this.phenotype.radius *= this.z;
+        this.phenotype.thickness *= this.z;
+        if (this.species) {
+            const hj = this.rng.range(.94, 1.06);
+            this.phenotype.height *= hj;
+            this.phenotype.thickness *= this.rng.range(.95, 1.05);
+            this.phenotype.leafSize *= this.rng.range(.94, 1.06);
+            if (this.genome.bodyPlan === 'floating') this.phenotype.radius *= hj;
+        }
+        if (this.genome.bodyPlan !== 'floating') {
+            this.phenotype.height *= this.surfaceScale;
+            this.phenotype.thickness *= Math.sqrt(this.surfaceScale);
+            let ml = Infinity;
+            if (this.anchor === 'ground') ml = Math.max(24, this.y - ceilingYAt(this.x) - 16);
+            else if (this.anchor === 'leftWall') { ml = Math.max(18, rightWallXAt(this.y) - this.x - W * .04); ml = Math.min(ml, W * .36); }
+            else if (this.anchor === 'rightWall') { ml = Math.max(18, this.x - leftWallXAt(this.y) - W * .04); ml = Math.min(ml, W * .36); }
+            else if (this.anchor === 'ceiling') { ml = Math.max(18, groundYAt(this.x) - this.y - 18); ml = Math.min(ml, H * .34); }
+            if (this.isVine) ml *= 1.15;
+            if (this.sizeStrategy === 'reach') ml *= 1.25; else if (this.sizeStrategy === 'compact') ml *= .78;
+            if (this.phenotype.height > ml) {
+                const s = ml / this.phenotype.height;
+                this.phenotype.height *= s;
+                this.phenotype.thickness *= Math.sqrt(s);
+            }
+        }
+    }
+
+    build() {
+        this.segments = []; this.leaves = []; this.buds = [];
+        const p = this.phenotype, g = this.genome, rich = typeof this.env.richness === 'number' ? this.env.richness : .5;
+        if (g.bodyPlan === 'floating') {
+            const arms = Math.max(3, Math.floor(2 + this.rng.range(0, 3) + p.buoyancy * 3 + rich * 3));
+            for (let i = 0; i < arms; i++) {
+                const a = (i / arms) * CONFIG.TAU + this.rng.range(-.25, .25);
+                this.branch(0, 0, a, p.radius * this.rng.range(.35, .72),
+                           p.thickness * this.rng.range(.65, 1.05), 0, a);
+            }
+        } else {
+            this.branch(0, 0, this.baseAngle + this.rng.range(-.14, .14),
+                       p.height, p.thickness, 0, this.targetAngle + this.rng.range(-.05, .05));
+        }
+    }
+
+    addLeaf(x, y, angle, rFac) {
+        const p = this.phenotype, rng = this.rng;
+        const len = clamp(p.leafSize * rng.range(.35, .95), 1, 22);
+        const bw = Math.max(.35, (p.leafSize / Math.max(.25, p.leafAspect)) * rng.range(.28, .75));
+        this.leaves.push({ x, y, angle, len, width: clamp(Math.min(bw, len * .64), .35, 15), r: rFac });
+    }
+
+    addBud(x, y, width, rFac) {
+        const p = this.phenotype, e = this.env, rich = typeof e.richness === 'number' ? e.richness : .5;
+        this.buds.push({ x, y, r: clamp(width * .34 + p.buoyancy * 1.4 + rich * .4, .45, 4.6), rFac });
+    }
+
+    branch(x, y, angle, length, width, depth, targetAngle) {
+        if (this.segments.length > 600) return;
+        const p = this.phenotype, g = this.genome, e = this.env, rng = this.rng,
+              rich = typeof e.richness === 'number' ? e.richness : .5, rs = Math.max(1, p.radius);
+        if (length < 3 || width < .3 || depth > p.maxDepth) {
+            if (rng.chance(.28 + p.buoyancy * .28 + rich * .12))
+                this.addBud(x, y, width, Math.min(1, Math.hypot(x, y) / rs));
+            return;
+        }
+        const segs = Math.max(2, Math.floor(length / Math.max(7, 16 - e.nutrients * 6 - rich * 2)));
+        let px = x, py = y, a = angle;
+        for (let i = 0; i < segs; i++) {
+            const t = i / (segs - 1);
+            a -= angleDiff(a, targetAngle) * (.14 - p.curl * .06);
+            a += rng.range(-1, 1) * p.curl * (this.isVine ? .3 : .22);
+            if (g.bodyPlan === 'rooted') a += e.flow * .004;
+            if (this.isVine) {
+                if (this.anchor === 'ceiling') a = lerp(a, Math.PI / 2, .04);
+                else if (this.anchor === 'leftWall' || this.anchor === 'rightWall') a = lerp(a, Math.PI / 2, .04);
+            }
+            const step = length / segs, nx = px + Math.cos(a) * step, ny = py + Math.sin(a) * step;
+            this.segments.push({
+                x1: px, y1: py, x2: nx, y2: ny,
+                w: Math.max(.35, width * (1 - t * .42)),
+                r1: Math.min(1, Math.hypot(px, py) / rs),
+                r2: Math.min(1, Math.hypot(nx, ny) / rs)
+            });
+            if (rng.chance(p.leafDensity * (this.isVine ? .17 : .14))) {
+                const side = rng.chance(.5) ? 1 : -1;
+                this.addLeaf(nx, ny, a + side * rng.range(.45, 1.45), Math.min(1, Math.hypot(nx, ny) / rs));
+            }
+            px = nx; py = ny;
+        }
+        if (depth < p.maxDepth && rng.chance(p.branchProb)) {
+            const count = rng.chance(this.isVine ? .4 : .34) ? 2 : 1;
+            for (let b = 0; b < count; b++) {
+                const side = g.symmetry > .25 ? (rng.chance(.72) ? 1 : -1) : (b === 0 ? 1 : -1);
+                const spread = p.branchAngle * rng.range(.45, this.isVine ? 1.7 : 1.35) * side;
+                let cl = length * rng.range(.4, this.isVine ? .74 : .68) * lerp(1.05, .72, e.flow) * lerp(.9, 1.15, rich);
+                if (this.isVine) cl *= rng.range(.8, 1.12);
+                this.branch(px, py, a + spread, cl, width * rng.range(.48, .74), depth + 1, targetAngle + spread * .25);
+            }
+        } else {
+            if (rng.chance(.2 + p.buoyancy * .35 + rich * .15))
+                this.addBud(px, py, width * .85, Math.min(1, Math.hypot(px, py) / rs));
+            if (rng.chance(p.leafDensity * (this.isVine ? .38 : .32))) {
+                const n = Math.floor(rng.range(1, 3 + rich * 2));
+                for (let i = 0; i < n; i++)
+                    this.addLeaf(px, py, a + rng.range(-1.25, 1.25), Math.min(1, Math.hypot(px, py) / rs));
+            }
+        }
+    }
+}
+
+
+/**
+ * Floaters - Mini floating propagules
+ */
+
+"use strict";
+
+// Generate mini geometry for floaters
+function makeMiniGeometry(species, rng) {
+    let arms = Math.floor(rng.range(2, 6)), lenBase = rng.range(4.5, 10.5), widthBase = rng.range(.18, .34);
+    if (species.sizeStrategy === 'reach') { arms = Math.floor(rng.range(2, 4)); lenBase *= 1.45; widthBase *= .62; }
+    else if (species.sizeStrategy === 'bulk') { arms = Math.floor(rng.range(3, 7)); lenBase *= .78; widthBase *= 1.55; }
+    else if (species.sizeStrategy === 'compact') { arms = Math.floor(rng.range(4, 8)); lenBase *= .62; widthBase *= 1.05; }
+    arms = Math.max(2, arms);
+    const leaves = [];
+    for (let i = 0; i < arms; i++) {
+        const angle = (i / arms) * CONFIG.TAU + rng.range(-.45, .45);
+        const len = lenBase * rng.range(.55, 1.35);
+        leaves.push({ angle, dist: len * .22, len, width: Math.max(.55, len * rng.range(widthBase, widthBase + .14)) });
+    }
+    return { leaves, coreR: rng.range(.7, 2.1) };
+}
+
+// Generate floaters
+function generateFloaters(env, speciesPool, rng) {
+    const W = safeW(), H = safeH();
+    const count = clamp(Math.floor(typeof env.mini === 'number' ? env.mini : 120), 0, 250);
+    const arr = [];
+    if (!speciesPool || speciesPool.length === 0 || count === 0) return arr;
+    const items = speciesPool.map(s => ({ item: s, w: s.abundance }));
+    for (let i = 0; i < count; i++) {
+        const species = rng.pickWeighted(items);
+        const r = new Rand((env.seed ^ (0xF10A7 + i * 7919)) >>> 0);
+        const z = r.range(.35, 1.25);
+        const pos = findWaterPos(r);
+        const scale = r.range(.18, .55) * lerp(.75, 1.25, clamp((z - .35) / .9, 0, 1));
+        arr.push({
+            species, x: pos.x, y: pos.y, z, scale,
+            phase: r.range(0, CONFIG.TAU), rot: r.range(0, CONFIG.TAU),
+            spin: r.range(-.35, .35), drift: r.range(.35, 1.35), bob: r.range(.4, 2.2),
+            geometry: makeMiniGeometry(species, r), alive: true, energy: 20 + r.range(0, 15)
+        });
+    }
+    return arr;
+}
+
+// Update floaters
+function updateFloaters(time) {
+    if (!currentEnv || !floaters.length) return;
+    const W = safeW(), speed = .1 + currentEnv.flow * .85;
+    for (const f of floaters) {
+        if (!f.alive) continue;
+        f.x += speed * f.drift * f.z;
+        f.y += Math.sin(time * .6 + f.phase) * .06 * f.z;
+        f.rot += f.spin * .008 * (.5 + currentEnv.flow);
+        if (f.x > W + 40) f.x = -40;
+        if (f.x < -40) f.x = W + 40;
+        const top = ceilingYAt(f.x) + 8, bot = groundYAt(f.x) - 8;
+        if (bot > top) {
+            if (f.y < top) f.y = top + Math.random() * 5;
+            if (f.y > bot) f.y = bot - Math.random() * 5;
+        }
+    }
+    for (let i = floaters.length - 1; i >= 0; i--)
+        if (!floaters[i].alive) floaters.splice(i, 1);
+}
+
+// Draw floater
+function drawFloater(f, time) {
+    if (!f.alive) return;
+    const e = currentEnv, g = f.species.genome;
+    const df = clamp((f.z - .35) / .9, 0, 1);
+    let h = (g.hue || 160) + e.depth * 65 + e.toxicity * e.alienness * 125 + nutritionHueOffset(f.species.nutrition);
+    h %= 360; if (h < 0) h += 360;
+    const sat = clamp((g.sat || 50) * .55 + e.alienness * 22 + e.richness * 8, 5, 100) * lerp(.45, 1, df);
+    const lit = clamp(10 + e.light * 30 + (g.glow || 0) * 16, 4, 86) * lerp(.55, 1, df);
+    const alpha = clamp(.1 + df * .28, .05, .48);
+    const bobY = Math.sin(time * .8 + f.phase) * f.bob, sway = Math.sin(time * .35 + f.phase) * .22;
+    ctx.save();
+    ctx.translate(f.x, f.y + bobY);
+    ctx.rotate(f.rot + sway);
+    ctx.scale(f.scale, f.scale);
+    ctx.fillStyle = `hsla(${h},${sat}%,${lit}%,${alpha})`;
+    ctx.beginPath();
+    for (const leaf of f.geometry.leaves) {
+        const cx = Math.cos(leaf.angle) * leaf.dist, cy = Math.sin(leaf.angle) * leaf.dist;
+        const sx = cx + Math.cos(leaf.angle) * leaf.len, sy = cy + Math.sin(leaf.angle) * leaf.len;
+        ctx.moveTo(sx, sy);
+        ctx.ellipse(cx, cy, leaf.len, leaf.width, leaf.angle, 0, CONFIG.TAU);
+    }
+    ctx.fill();
+    ctx.fillStyle = `hsla(${(h + 25) % 360},${clamp(sat + 10, 0, 100)}%,${clamp(lit + 14, 0, 92)}%,${clamp(alpha + .08, 0, .65)})`;
+    ctx.beginPath();
+    ctx.arc(0, 0, f.geometry.coreR, 0, CONFIG.TAU);
+    ctx.fill();
+    ctx.restore();
+}
+
+
+/**
+ * Grasses - Ground vegetation
+ */
+
+"use strict";
+
+// Generate grasses
+function generateGrasses(env, speciesPool, rng) {
+    const W = safeW();
+    const count = clamp(Math.floor(env.grass || 0), 0, 800);
+    const arr = [];
+    if (!terrain || count === 0) return arr;
+    const items = speciesPool && speciesPool.length ? speciesPool.map(s => ({ item: s, w: s.abundance })) : [];
+    for (let i = 0; i < count; i++) {
+        let x = rng.range(W * .04, W * .96);
+        let gy = groundYAt(x);
+        let lx = leftWallXAt(gy) + 6, rx = rightWallXAt(gy) - 6;
+        if (rx <= lx) continue;
+        x = clamp(x, lx, rx);
+        gy = groundYAt(x);
+        const species = items.length ? rng.pickWeighted(items) : null;
+        let hue = species ? species.genome.hue + nutritionHueOffset(species.nutrition) : terrain.hue + rng.range(-20, 20);
+        hue = ((hue % 360) + 360) % 360;
+        const h = rng.range(7, 26), bladeCount = Math.floor(rng.range(3, 7)), blades = [];
+        for (let b = 0; b < bladeCount; b++)
+            blades.push({ ox: rng.range(-4, 4), h: h * rng.range(.5, 1.15), lean: rng.range(-.4, .4), phase: rng.range(0, CONFIG.TAU) });
+        arr.push({ x, y: gy, h, blades, hue, phase: rng.range(0, CONFIG.TAU), z: rng.range(.6, 1.15), width: rng.range(.55, 1.5), species });
+    }
+    arr.sort((a, b) => a.z - b.z);
+    return arr;
+}
+
+// Draw grasses
+function drawGrasses(time) {
+    if (!currentEnv || !grasses.length) return;
+    const e = currentEnv;
+    ctx.lineCap = 'round';
+    for (const g of grasses) {
+        const df = clamp((g.z - .6) / .55, 0, 1);
+        const alpha = clamp(.2 + df * .42, .08, .8);
+        const light = clamp(12 + e.light * 26, 5, 62) * lerp(.5, 1, df);
+        const sat = clamp((g.species ? g.species.genome.sat : 55) * .62 + e.richness * 22, 8, 95) * lerp(.5, 1, df);
+        ctx.strokeStyle = `hsla(${g.hue},${sat}%,${light}%,${alpha})`;
+        ctx.lineWidth = g.width * lerp(.7, 1.15, df);
+        ctx.beginPath();
+        for (const b of g.blades) {
+            const sway = Math.sin(time * (.9 + e.flow * 1.8) + g.phase + b.phase) * (1.5 + e.flow * 4) * (b.h / Math.max(1, g.h));
+            const baseX = g.x + b.ox, baseY = g.y;
+            const midX = baseX + b.lean * b.h * .4 + sway * .4, midY = baseY - b.h * .55;
+            const tipX = baseX + b.lean * b.h + sway, tipY = baseY - b.h;
+            ctx.moveTo(baseX, baseY);
+            ctx.quadraticCurveTo(midX, midY, tipX, tipY);
+        }
+        ctx.stroke();
+    }
+}
+
+
+/**
+ * Creatures - Micro fauna with flocking behavior
+ */
+
+"use strict";
+
+// Diet colors and labels
+const DIET_COL = { grazer: '#7df08c', filter: '#5ad1ff', predator: '#ffb454', omnivore: '#e08cff', detritivore: '#c9b458' };
+const PLAN_LABEL = { ciliate: 'Ciliate', flagellate: 'Flagellate', worm: 'Worm', radiolarian: 'Radiolarian', medusa: 'Medusa', crawler: 'Crawler', larva: 'Larva' };
+
+// Creature plan weights
+const PLAN_W = [['ciliate', 13], ['flagellate', 11], ['larva', 10], ['worm', 12], ['radiolarian', 9], ['medusa', 9], ['crawler', 11]];
+const PLAN_TOTAL = PLAN_W.reduce((a, p) => a + p[1], 0);
+
+// Roll creature plan
+function rollCreaturePlan(rng) {
+    let r = rng.next() * PLAN_TOTAL;
+    for (let i = 0; i < PLAN_W.length; i++) {
+        if (r < PLAN_W[i][1]) return PLAN_W[i][0];
+        r -= PLAN_W[i][1];
+    }
+    return 'ciliate';
+}
+
+// Make creature genome
+function makeCreatureGenome(plan, rng) {
+    const g = {
+        plan, id: Math.floor(rng.next() * 16777215).toString(16).padStart(6, '0'),
+        hue: Math.floor(rng.range(0, 360)), sat: Math.floor(rng.range(55, 95)),
+        eyes: 0, spikes: 0, cilia: 0, flag: 0, segments: 0, tentacles: 0, legs: 0,
+        mouth: 'graze', aggression: rng.range(.05, .4), metab: rng.range(.75, 1.2)
+    };
+    switch (plan) {
+        case 'ciliate':
+            Object.assign(g, { size: rng.range(5.5, 9), speed: rng.range(12, 24), agil: rng.range(2, 3.4),
+                sense: rng.range(60, 110), cilia: Math.floor(rng.range(12, 18)), eyes: rng.next() < .45 ? 1 : 0 });
+            break;
+        case 'flagellate':
+            Object.assign(g, { size: rng.range(4, 7), speed: rng.range(26, 46), agil: rng.range(3, 4.6),
+                sense: rng.range(70, 120), flag: Math.floor(rng.range(1, 2)), eyes: 1, mouth: rng.next() < .4 ? 'filter' : 'graze' });
+            break;
+        case 'worm':
+            Object.assign(g, { size: rng.range(5.5, 9), speed: rng.range(14, 28), agil: rng.range(2, 3),
+                sense: rng.range(70, 130), segments: Math.floor(rng.range(5, 9)) });
+            if (rng.next() < .5) { g.mouth = 'jaws'; g.aggression = rng.range(.35, .65); }
+            break;
+        case 'radiolarian':
+            Object.assign(g, { size: rng.range(6, 11), speed: rng.range(3, 8), agil: .5,
+                sense: rng.range(40, 80), mouth: 'filter', spikes: Math.floor(rng.range(8, 16)), aggression: rng.range(0, .15) });
+            break;
+        case 'medusa':
+            Object.assign(g, { size: rng.range(7, 13), speed: rng.range(16, 30), agil: rng.range(1, 1.8),
+                sense: rng.range(60, 110), tentacles: Math.floor(rng.range(4, 8)), mouth: rng.next() < .5 ? 'filter' : 'graze' });
+            break;
+        case 'crawler':
+            Object.assign(g, { size: rng.range(6, 10), speed: rng.range(8, 15), agil: rng.range(1.6, 2.6),
+                sense: rng.range(50, 90), legs: Math.floor(rng.range(6, 8)), aggression: rng.range(0, .5) });
+            break;
+        case 'larva':
+            Object.assign(g, { size: rng.range(4, 6.5), speed: rng.range(30, 46), agil: rng.range(3, 4.4),
+                sense: rng.range(90, 150), cilia: Math.floor(rng.range(10, 14)), eyes: rng.next() < .7 ? 1 : 0, aggression: rng.range(.25, .55) });
+            break;
+    }
+    g.aggression = clamp(g.aggression, 0, 1);
+    g.size = clamp(g.size * .4, 1.2, 12);
+    g.speed *= .9;
+    return g;
+}
+
+// Make mixed genome
+function makeMixedGenome(planA, planB, rng, env) {
+    const g1 = makeCreatureGenome(planA, rng), g2 = makeCreatureGenome(planB, rng);
+    const primary = rng.chance(.65) ? g1 : g2;
+    const g = Object.assign({}, primary);
+    const mix = rng.range(.25, .75);
+    g.size = clamp(lerp(g1.size, g2.size, mix), 1.2, 12);
+    g.speed = clamp(lerp(g1.speed, g2.speed, mix), 3, 80);
+    g.agil = clamp(lerp(g1.agil, g2.agil, mix), .4, 5);
+    g.sense = clamp(lerp(g1.sense, g2.sense, mix), 26, 260);
+    g.aggression = clamp(lerp(g1.aggression, g2.aggression, mix), 0, 1);
+    g.metab = clamp(lerp(g1.metab, g2.metab, mix), .55, 1.5);
+    let hue = lerp(g1.hue, g2.hue, mix);
+    hue += env.toxicity * 18 + env.alienness * 26;
+    g.hue = Math.floor(((hue % 360) + 360) % 360);
+    g.sat = Math.floor(clamp(lerp(g1.sat, g2.sat, mix), 45, 100));
+    return g;
+}
+
+// Derive diet from genome
+function deriveDiet(g) {
+    if (g.plan === 'radiolarian' || g.mouth === 'filter') return 'filter';
+    if (g.mouth === 'jaws' && g.aggression > .55) return 'predator';
+    if (g.plan === 'crawler' && g.aggression < .3) return 'detritivore';
+    if (g.mouth === 'jaws' || g.aggression > .45) return 'omnivore';
+    return 'grazer';
+}
+
+// Generate creature species
+function generateCreatureSpecies(env) {
+    const rng = new Rand((env.seed ^ 0xB10B) >>> 0);
+    const count = clamp(Math.floor(lerp(6, 20, env.richness || .5)), 4, 20);
+    const arr = [];
+    for (let i = 0; i < count; i++) {
+        const planA = rollCreaturePlan(rng);
+        const planB = rng.chance(.55) ? rollCreaturePlan(rng) : planA;
+        const g = makeMixedGenome(planA, planB, rng, env);
+        const diet = deriveDiet(g);
+        const sizeNorm = clamp((g.size - 1.2) / (12 - 1.2), 0, 1);
+        const flockMax = Math.round(lerp(26, 3, sizeNorm)), flockRadius = lerp(78, 30, sizeNorm);
+        let flockStrength = lerp(.95, .16, sizeNorm);
+        if (diet === 'predator') flockStrength *= .22;
+        else if (diet === 'omnivore') flockStrength *= .55;
+        else if (diet === 'filter') flockStrength *= .92;
+        else if (diet === 'detritivore') flockStrength *= .75;
+        const abundance = lerp(1.55, .65, sizeNorm) * rng.range(.7, 1.3);
+        let homeBiome = 'reef';
+        if (diet === 'detritivore') homeBiome = 'abyss';
+        else if (diet === 'filter' || g.plan === 'larva') homeBiome = 'surface';
+        arr.push({ id: 'CS' + i, plan: g.plan, genome: g, diet, hue: g.hue, sat: g.sat, size: g.size,
+            abundance, flockMax, flockRadius, flockStrength, homeBiome });
+    }
+    return arr;
+}
+
+// Make individual genome
+function makeIndividualGenome(sp, rng) {
+    const g = Object.assign({}, sp.genome);
+    g.size = clamp(g.size * rng.range(.88, 1.12), 1.2, 12);
+    g.speed = clamp(g.speed * rng.range(.88, 1.12), 3, 80);
+    g.sense = clamp(g.sense * rng.range(.88, 1.12), 26, 260);
+    g.aggression = clamp(g.aggression + rng.range(-.06, .06), 0, 1);
+    g.metab = clamp(g.metab + rng.range(-.05, .05), .55, 1.5);
+    g.hue = (g.hue + Math.floor(rng.range(-9, 9)) + 360) % 360;
+    return g;
+}
+
+// Make creature instance
+function makeCreature(genome, x, y, energy, species) {
+    const diet = species ? species.diet : deriveDiet(genome);
+    const maxE = 100 + genome.size * 2.6;
+    const mendel = (currentEnv && currentEnv.mendelHue != null) ? hueDist(genome.hue, currentEnv.mendelHue) < 30 : false;
+    return {
+        id: ++creatureIdCounter, g: genome, species: species || null, diet, x, y, hue: genome.hue, mendel,
+        heading: Math.random() * CONFIG.TAU, energy: energy !== undefined ? energy : maxE * .55, maxE, age: 0,
+        maturity: 9 + genome.size * .5, reproCd: Math.random() * 5 + 3, phase: Math.random() * CONFIG.TAU,
+        state: 'wander', target: null, fedFlash: 0, t: Math.random() * 10,
+        sense: genome.sense * (1 + .3 * genome.eyes) * (genome.eyes ? 1 : .55), hist: [], st: 1, dead: false,
+        z: .5 + Math.random() * .5, lastX: x, lastY: y, stuckT: 0, detourT: 0,
+        flockRadius: species ? species.flockRadius : 45, flockStrength: species ? species.flockStrength : .35,
+        flockMax: species ? species.flockMax : 6, digestion: 0, perlinOffset: Math.random() * 1000,
+        alarmLevel: 0, isJuvenile: Math.random() < .3
+    };
+}
+
+// Spawn creature
+function spawnCreature(rng) {
+    if (!creatureSpecies.length) return null;
+    const sp = rng.pickWeighted(creatureSpecies.map(s => ({ item: s, w: s.abundance })));
+    const g = makeIndividualGenome(sp, rng);
+    const H = safeH(), W = safeW();
+    const biome = BIOME_DEFS[sp.homeBiome || 'reef'];
+    let yMin = H * biome.yMin + 20, yMax = H * biome.yMax - 20;
+    if (yMax <= yMin) { yMin = H * .3; yMax = H * .7; }
+    let pos = null;
+    for (let i = 0; i < 20; i++) {
+        const x = rng.range(W * .1, W * .9), y = rng.range(yMin, yMax);
+        if (isInWater(x, y)) { pos = { x, y }; break; }
+    }
+    if (!pos) pos = findWaterPos(rng);
+    const c = makeCreature(g, pos.x, pos.y, undefined, sp);
+    creatures.push(c);
+    return c;
+}
+
+// Check if creature can eat floater
+function creatureCanEatFloater(c, f) {
+    if (c.diet === 'predator') return false;
+    if (c.diet === 'filter') return f.scale < .4;
+    return true;
+}
+
+// Check if blocked ahead
+function isBlockedAhead(x, y, heading, dist) {
+    return !isInWater(x + Math.cos(heading) * dist, y + Math.sin(heading) * dist);
+}
+
+// Seek and move
+function seekMove(c, tx, ty, speed, dt) {
+    const desired = Math.atan2(ty - c.y, tx - c.x);
+    c.heading = angLerp(c.heading, desired, c.g.agil * dt * 1.4);
+    if (isBlockedAhead(c.x, c.y, c.heading, 10 + c.g.size)) {
+        c.detourT = .65 + Math.random() * .9;
+        c.heading += (Math.random() < .5 ? -1 : 1) * (Math.PI * .4 + Math.random() * .65);
+        c.target = null; c.state = 'detour';
+        return;
+    }
+    moveCreature(c, speed, dt);
+}
+
+// Apply flocking behavior
+function applyFlocking(c, dt) {
+    if (!c.species || c.state === 'flee' || c.detourT > 0) return;
+    const r = c.flockRadius || 45, maxN = c.flockMax || 6;
+    const nb = grid.query(c.x, c.y, r * 1.5);
+    let sepX = 0, sepY = 0, sepCount = 0;
+    let aliX = 0, aliY = 0, aliCount = 0;
+    let cohX = 0, cohY = 0, cohCount = 0;
+    for (const e of nb) {
+        if (e.kind !== 'creature') continue;
+        const o = e.obj;
+        if (o === c || o.dead || o.species !== c.species) continue;
+        const dx = o.x - c.x, dy = o.y - c.y;
+        const d = Math.hypot(dx, dy);
+        if (d > r || d < 0.01) continue;
+        if (d < r * .4) {
+            const strength = 1 - (d / (r * .4));
+            sepX -= (dx / d) * strength;
+            sepY -= (dy / d) * strength;
+            sepCount++;
+        }
+        aliX += Math.cos(o.heading);
+        aliY += Math.sin(o.heading);
+        aliCount++;
+        cohX += o.x;
+        cohY += o.y;
+        cohCount++;
+        if (o.state === 'flee' && o.alarmLevel > .5) {
+            c.alarmLevel = Math.max(c.alarmLevel, o.alarmLevel * .8);
+            if (c.state !== 'flee' && Math.random() < .3) {
+                c.state = 'flee';
+                c.target = o.target;
+            }
+        }
+        if (sepCount + aliCount + cohCount >= maxN * 2) break;
+    }
+    const str = c.flockStrength || .4;
+    if (sepCount > 0) {
+        const sepAngle = Math.atan2(sepY, sepX);
+        c.heading = angLerp(c.heading, sepAngle, 3.5 * str * dt);
+    }
+    if (aliCount > 0) {
+        const aliAngle = Math.atan2(aliY / aliCount, aliX / aliCount);
+        c.heading = angLerp(c.heading, aliAngle, 2.0 * str * dt);
+    }
+    if (cohCount > 0) {
+        const centerX = cohX / cohCount, centerY = cohY / cohCount;
+        const cohAngle = Math.atan2(centerY - c.y, centerX - c.x);
+        c.heading = angLerp(c.heading, cohAngle, 1.2 * str * dt);
+    }
+    // Territorial spacing
+    const territorialR = r * 2;
+    const tnb = grid.query(c.x, c.y, territorialR);
+    let terrX = 0, terrY = 0, terrCount = 0;
+    for (const e of tnb) {
+        if (e.kind !== 'creature') continue;
+        const o = e.obj;
+        if (o === c || o.dead || o.species !== c.species) continue;
+        const dx = o.x - c.x, dy = o.y - c.y;
+        const d = Math.hypot(dx, dy);
+        if (d > territorialR || d < r || d < 0.01) continue;
+        const strength = (1 - (d - r) / (territorialR - r)) * .3;
+        terrX -= (dx / d) * strength;
+        terrY -= (dy / d) * strength;
+        terrCount++;
+    }
+    if (terrCount > 0) {
+        const terrAngle = Math.atan2(terrY, terrX);
+        c.heading = angLerp(c.heading, terrAngle, 1.5 * dt);
+    }
+    c.alarmLevel = Math.max(0, c.alarmLevel - dt * .5);
+}
+
+// Wander behavior
+function wanderCreature(c, g, dt) {
+    c.state = 'wander';
+    const time = c.t * .3 + c.perlinOffset;
+    const noiseX = perlin.noise(time * .5, c.id * .1);
+    const noiseY = perlin.noise(c.id * .1, time * .5);
+    const wanderAngle = Math.atan2(noiseY, noiseX);
+    const wanderStrength = c.isJuvenile ? 1.8 : 1.0;
+    const randomWander = (Math.random() - .5) * wanderStrength * .5;
+    c.heading += wanderAngle * .15 + randomWander;
+    let sp = g.speed * .55;
+    if (g.plan === 'medusa') sp = g.speed * (.15 + Math.max(0, Math.sin(c.t * 2 + c.phase)) * .9);
+    else if (g.plan === 'radiolarian') sp = g.speed * .5;
+    const circadianPhase = (performance.now() * .0001) % 1;
+    const circadianMult = .7 + .3 * Math.sin(circadianPhase * CONFIG.TAU);
+    if (c.isJuvenile) sp *= circadianMult * 1.2;
+    else sp *= circadianMult;
+    moveCreature(c, sp, dt);
+}
+
+// Move creature
+function moveCreature(c, sp, dt) {
+    if (!currentEnv) return;
+    const oldX = c.x, oldY = c.y;
+    const flow = currentEnv.flow;
+    c.x += Math.cos(c.heading) * sp * dt + (Math.random() - .5) * flow * 1.1;
+    c.y += Math.sin(c.heading) * sp * dt + (Math.random() - .5) * flow * 1.1;
+    const W = safeW(), H = safeH();
+    c.x = clamp(c.x, 2, W - 2);
+    c.y = clamp(c.y, 2, H - 2);
+    const margin = c.g.size + 4;
+    const gy = groundYAt(c.x), cy = ceilingYAt(c.x), lx = leftWallXAt(c.y), rx = rightWallXAt(c.y);
+    if (c.y > gy - margin) { c.y = Math.max(2, gy - margin); c.heading = angLerp(c.heading, -Math.PI / 2, .65); }
+    if (c.y < cy + margin) { c.y = Math.min(H - 2, cy + margin); c.heading = angLerp(c.heading, Math.PI / 2, .65); }
+    if (c.x < lx + margin) { c.x = Math.max(2, lx + margin); c.heading = angLerp(c.heading, 0, .65); }
+    if (c.x > rx - margin) { c.x = Math.min(W - 2, rx - margin); c.heading = angLerp(c.heading, Math.PI, .65); }
+    if (!isInWater(c.x, c.y)) {
+        if (isInWater(oldX, oldY)) { c.x = oldX; c.y = oldY; c.heading += Math.PI * .5; }
+        else {
+            const rng = new Rand((Date.now() & 0xffffffff) >>> 0);
+            const pos = findWaterPos(rng);
+            c.x = pos.x; c.y = pos.y;
+            c.hist.length = 0;
+        }
+    }
+    const moved = Math.hypot(c.x - oldX, c.y - oldY), expected = Math.max(.2, sp * dt);
+    if (moved < expected * .25) {
+        c.stuckT += dt;
+        if (c.stuckT > .28) {
+            c.stuckT = 0;
+            c.detourT = Math.max(c.detourT, .75 + Math.random() * .85);
+            c.heading += (Math.random() < .5 ? -1 : 1) * (Math.PI * .45 + Math.random() * .7);
+            c.target = null; c.state = 'detour';
+        }
+    } else c.stuckT = 0;
+    // Worm trail
+    if (c.g.plan === 'worm') {
+        const h = c.hist, lp = h[h.length - 1];
+        if (!lp || Math.hypot(c.x - lp.x, c.y - lp.y) > 1.6) {
+            h.push({ x: c.x, y: c.y });
+            while (h.length > 60) h.shift();
+        }
+    }
+}
+
+// Mutate creature genome
+function mutateCreatureGenome(g) {
+    g.size = clamp(g.size * (.92 + Math.random() * .16), 1.2, 12);
+    g.speed = clamp(g.speed * (.92 + Math.random() * .16), 3, 80);
+    g.sense = clamp(g.sense * (.92 + Math.random() * .16), 26, 260);
+    g.metab = clamp(g.metab * (.94 + Math.random() * .12), .55, 1.5);
+    g.aggression = clamp(g.aggression + (Math.random() - .5) * .14, 0, 1);
+    g.hue = (g.hue + Math.floor((Math.random() - .5) * 28) + 360) % 360;
+    if (Math.random() < .05) g.size *= 2.5;
+    g.size = clamp(g.size, 1.2, 22);
+}
+
+
+
+/**
+ * Main entry point - Game loop and initialization
+ */
+
+"use strict";
+
+// Canvas setup
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d', { alpha: false });
+
+// Offscreen canvases
+const terrainCanvas = document.createElement('canvas');
+const terrainCtx = terrainCanvas.getContext('2d');
+const renderCanvas = document.createElement('canvas');
+const renderCtx = renderCanvas.getContext('2d');
+const causticCanvas = document.createElement('canvas');
+const causticCtx = causticCanvas.getContext('2d');
+
+// DOM elements
+const DOM = {};
+['seed', 'plants', 'mini', 'grass', 'fauna', 'fish', 'depth', 'flow', 'light', 
+ 'nutrients', 'toxicity', 'alienness', 'mutation', 'richnessMode', 'richnessInfo',
+ 'fishMinLen', 'fishMaxLen', 'fishMinWidth', 'fishMaxWidth'].forEach(id => {
+    DOM[id] = document.getElementById(id);
+});
+
+// Global state
+let terrain = null;
+let plants = [];
+let floaters = [];
+let grasses = [];
+let creatures = [];
+let fishes = [];
+let detritus = [];
+let creatureSpecies = [];
+let fishSpecies = [];
+let currentEnv = null;
+let perlin = null;
+let paused = false;
+let lastTime = 0;
+let worldKills = 0;
+
+// Spatial grid for collision detection
+const grid = {
+    cellSize: 80,
+    cells: new Map(),
+    clear() { this.cells.clear(); },
+    add(obj, x, y, kind) {
+        const cx = Math.floor(x / this.cellSize), cy = Math.floor(y / this.cellSize);
+        const key = `${cx},${cy}`;
+        if (!this.cells.has(key)) this.cells.set(key, []);
+        this.cells.get(key).push({ obj, x, y, kind });
+    },
+    query(x, y, radius) {
+        const results = [];
+        const minCx = Math.floor((x - radius) / this.cellSize);
+        const maxCx = Math.floor((x + radius) / this.cellSize);
+        const minCy = Math.floor((y - radius) / this.cellSize);
+        const maxCy = Math.floor((y + radius) / this.cellSize);
+        for (let cx = minCx; cx <= maxCx; cx++) {
+            for (let cy = minCy; cy <= maxCy; cy++) {
+                const key = `${cx},${cy}`;
+                const cell = this.cells.get(key);
+                if (cell) {
+                    for (const e of cell) {
+                        if (Math.hypot(e.x - x, e.y - y) <= radius) results.push(e);
+                    }
+                }
+            }
+        }
+        return results;
+    }
+};
+
+// Safe dimensions
+function safeW() { return canvas.width || window.innerWidth || 800; }
+function safeH() { return canvas.height || window.innerHeight || 600; }
+
+// Resize handler
+function resizeCanvas() {
+    canvas.width = Math.max(1, window.innerWidth || 800);
+    canvas.height = Math.max(1, window.innerHeight || 600);
+    const pf = pixelFactor();
+    renderCanvas.width = Math.max(1, Math.floor(canvas.width / pf));
+    renderCanvas.height = Math.max(1, Math.floor(canvas.height / pf));
+}
+
+function pixelFactor() {
+    return parseFloat(document.getElementById('pixel')?.value || '1');
+}
+
+// Initialize
+function init() {
+    resizeCanvas();
+    syncLabels();
+    window.addEventListener('resize', resizeCanvas);
+    
+    // Button handlers
+    document.getElementById('regenBtn').addEventListener('click', regenerate);
+    document.getElementById('pauseBtn').addEventListener('click', () => {
+        paused = !paused;
+        document.getElementById('pauseBtn').textContent = paused ? 'Resume (P)' : 'Pause (P)';
+    });
+    document.getElementById('screenshotBtn').addEventListener('click', takeScreenshot);
+    
+    // Keyboard shortcuts
+    window.addEventListener('keydown', e => {
+        if (e.key === 'r' || e.key === 'R') regenerate();
+        else if (e.key === 'p' || e.key === 'P') {
+            paused = !paused;
+            document.getElementById('pauseBtn').textContent = paused ? 'Resume (P)' : 'Pause (P)';
+        }
+        else if (e.key === 's' || e.key === 'S') takeScreenshot();
+    });
+    
+    // Slider handlers
+    ['plants', 'mini', 'grass', 'fauna', 'fish', 'depth', 'flow', 'light', 
+     'nutrients', 'toxicity', 'alienness', 'mutation'].forEach(id => {
+        const el = DOM[id];
+        if (el) {
+            el.addEventListener('input', () => {
+                syncLabels();
+                updateRenderEnv();
+            });
+        }
+    });
+    
+    DOM.seed?.addEventListener('change', () => { syncLabels(); buildCurrentEnv(); });
+    DOM.richnessMode?.addEventListener('change', () => { buildCurrentEnv(); });
+    
+    // Initial generation
+    regenerate();
+    
+    // Start loop
+    requestAnimationFrame(loop);
+}
+
+// Main game loop
+function loop(time) {
+    const dt = Math.min(0.05, (time - lastTime) / 1000);
+    lastTime = time;
+    
+    if (!paused && currentEnv) {
+        update(dt, time / 1000);
+    }
+    
+    render(time / 1000);
+    requestAnimationFrame(loop);
+}
+
+// Update all entities
+function update(dt, time) {
+    grid.clear();
+    
+    // Add plants to grid
+    for (const p of plants) {
+        grid.add(p, p.x, p.y, 'plant');
+    }
+    
+    // Update and add creatures to grid
+    for (const c of creatures) {
+        if (!c.dead) {
+            updateCreature(c, dt, time);
+            grid.add(c, c.x, c.y, 'creature');
+        }
+    }
+    
+    // Update and add fish to grid
+    for (const f of fishes) {
+        if (!f.dead) {
+            updateFish(f, dt, time, fishes);
+            grid.add(f, f.head.x, f.head.y, 'fish');
+        }
+    }
+    
+    // Update floaters
+    updateFloaters(time);
+    for (const f of floaters) {
+        if (f.alive) grid.add(f, f.x, f.y, 'floater');
+    }
+    
+    // Update detritus
+    updateDetritus(dt);
+    
+    // Cleanup dead entities
+    creatures = creatures.filter(c => !c.dead);
+    fishes = fishes.filter(f => !f.dead);
+}
+
+// Render everything
+function render(time) {
+    const W = safeW(), H = safeH();
+    
+    // Clear and draw background
+    ctx.clearRect(0, 0, W, H);
+    drawBackground(time);
+    
+    // Draw terrain
+    ctx.drawImage(terrainCanvas, 0, 0, W, H);
+    
+    // Draw caustics
+    updateCaustics(time);
+    ctx.drawImage(causticCanvas, 0, 0, W, H);
+    
+    // Draw plants
+    for (const plant of plants) {
+        drawPlant(plant, time);
+    }
+    
+    // Draw grasses
+    drawGrasses(time);
+    
+    // Draw floaters
+    for (const f of floaters) {
+        if (f.alive) drawFloater(f, time);
+    }
+    
+    // Draw detritus
+    drawDetritus();
+    
+    // Draw creatures
+    for (const c of creatures) {
+        if (!c.dead) drawCreature(c, time);
+    }
+    
+    // Draw fish
+    for (const f of fishes) {
+        if (!f.dead) drawFish(f, time);
+    }
+}
+
+// Take screenshot
+function takeScreenshot() {
+    const link = document.createElement('a');
+    link.download = `fiiiish_${Date.now()}.png`;
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+}
+
+// Start when DOM is ready
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+} else {
+    init();
+}
+
+    </script>
+</body>
+</html>

@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Aquatic Crevice — Advanced Procedural Ecosystem</title>
+<link rel="stylesheet" href="css/styles.css"/>
+</head>
+<body>
+<canvas id="ecosystem"></canvas>
+
+<!-- Debug Console -->
+<div id="console">
+ <div id="consoleHead">
+  <span class="title">⌘ DEBUG CONSOLE</span>
+  <div id="consoleFilters">
+   <label><input type="checkbox" data-f="info" checked>info</label>
+   <label><input type="checkbox" data-f="warn" checked>warn</label>
+   <label><input type="checkbox" data-f="error" checked>error</label>
+   <label><input type="checkbox" data-f="test" checked>test</label>
+  </div>
+  <button id="consoleClear">clear</button>
+  <button id="consoleClose">—</button>
+ </div>
+ <div id="consoleOut"></div>
+ <div id="consoleQuick">
+  <button data-cmd="test">▶ run all tests</button>
+  <button data-cmd="stats">stats</button>
+  <button data-cmd="biomes">biomes</button>
+  <button data-cmd="perf">perf</button>
+  <button data-cmd="assert">assert</button>
+  <button data-cmd="help">help</button>
+ </div>
+ <div id="consoleInRow"><span class="prompt">&gt;</span><input id="consoleIn" autocomplete="off" spellcheck="false" placeholder='type "help" + Enter'/></div>
+</div>
+<button id="consoleOpen" class="hidden">⌘ console</button>
+<button id="toggleUi">Hide Panel</button>
+
+<!-- UI Panel -->
+<div id="ui">
+<h1>AQUATIC CREVICE</h1>
+<div class="sub">Advanced procedural ecosystem with Reynolds' flocking, Perlin wandering, territorial spacing, trophic cascades, and circadian rhythms.<br><b>Drag</b> pan · <b>Scroll</b> zoom · <b>`</b> console.</div>
+<div id="stats">
+<div><b id="statPlants">0</b><i>PLANTS</i></div>
+<div><b id="statFloat">0</b><i>PROPAG</i></div>
+<div><b id="statCreat">0</b><i>FAUNA</i></div>
+<div><b id="statFish">0</b><i>FISH</i></div>
+<div><b id="statKills">0</b><i>KILLS</i></div>
+</div>
+
+<details class="cat" open><summary>🌍 World Seed</summary><div class="cat-body">
+<div class="row">
+<label class="inline" style="margin:0;flex:1">Seed<input id="seed" type="number" value="1234" step="1"/></label>
+<button id="randomSeed">Random</button>
+</div>
+<label>Richness source
+<select id="richnessMode">
+<option value="auto" selected>Seed-driven</option>
+<option value="restricted">Restricted</option><option value="lean">Lean</option>
+<option value="balanced">Balanced</option><option value="rich">Rich</option><option value="lush">Lush</option>
+</select></label>
+<div class="sub" id="richnessInfo" style="margin:0">Seed biome: —</div>
+</div></details>
+
+<details class="cat" open><summary>🌿 Biology</summary><div class="cat-body">
+<label>Base plants<output id="plantsVal">70</output><input id="plants" type="range" min="5" max="220" step="1" value="70"/></label>
+<label>Mini propagules<output id="miniVal">140</output><input id="mini" type="range" min="0" max="400" step="1" value="140"/></label>
+<label>Grass tufts<output id="grassVal">120</output><input id="grass" type="range" min="0" max="500" step="1" value="120"/></label>
+<label>Fauna density<output id="faunaVal">25</output><input id="fauna" type="range" min="0" max="80" step="1" value="25"/></label>
+<label>Fish density<output id="fishVal">15</output><input id="fish" type="range" min="0" max="50" step="1" value="15"/></label>
+</div></details>
+
+<details class="cat" open><summary>💧 Water & Light</summary><div class="cat-body">
+<label>Depth<output id="depthVal">0.35</output><input id="depth" type="range" min="0" max="1" step="0.01" value="0.35"/></label>
+<label>Flow <span style="font-size:9px;color:var(--accent)">(Instant)</span><output id="flowVal">0.45</output><input id="flow" type="range" min="0" max="1" step="0.01" value="0.45"/></label>
+<label>Light <span style="font-size:9px;color:var(--accent)">(Instant)</span><output id="lightVal">0.65</output><input id="light" type="range" min="0" max="1" step="0.01" value="0.65"/></label>
+<label>Nutrients<output id="nutrientsVal">0.55</output><input id="nutrients" type="range" min="0" max="1" step="0.01" value="0.55"/></label>
+</div></details>
+
+<details class="cat"><summary>🧪 Chemistry</summary><div class="cat-body">
+<label>Toxicity<output id="toxicityVal">0.20</output><input id="toxicity" type="range" min="0" max="1" step="0.01" value="0.20"/></label>
+<label>Alienness<output id="aliennessVal">0.45</output><input id="alienness" type="range" min="0" max="1" step="0.01" value="0.45"/></label>
+<label>Mutation<output id="mutationVal">0.20</output><input id="mutation" type="range" min="0" max="1" step="0.01" value="0.20"/></label>
+</div></details>
+
+<details class="cat" open><summary>🐟 Fish Body</summary><div class="cat-body">
+<label>Min length<output id="fishMinLenVal">60</output><input id="fishMinLen" type="range" min="20" max="600" step="5" value="60"/></label>
+<label>Max length<output id="fishMaxLenVal">360</output><input id="fishMaxLen" type="range" min="20" max="420" step="5" value="360"/></label>
+<label>Min width<output id="fishMinWidthVal">15</output><input id="fishMinWidth" type="range" min="5" max="100" step="1" value="15"/></label>
+<label>Max width<output id="fishMaxWidthVal">60</output><input id="fishMaxWidth" type="range" min="5" max="220" step="1" value="60"/></label>
+</div></details>
+
+<details class="cat" open><summary>🖥️ Rendering</summary><div class="cat-body">
+<label>Pixelate / bitcrush <span style="font-size:9px;color:var(--accent)">(visual only)</span><output id="pixelVal">1</output><input id="pixel" type="range" min="1" max="6" step="1" value="1"/></label>
+</div></details>
+
+<label class="inline"><span>Auto regenerate</span><input id="autoRegen" type="checkbox" checked/></label>
+<button id="regen">Regenerate Ecosystem</button>
+
+<div class="hint">
+<span class="pill">Reynolds' Flocking</span><span class="pill">Perlin Wandering</span><span class="pill">Territorial Spacing</span><span class="pill">Trophic Cascades</span><span class="pill">Circadian Rhythms</span>
+</div>
+</div>
+
+<div id="hover"></div>
+
+<!-- Modular Scripts -->
+<script src="lib/utils.js"></script>
+<script src="lib/noise.js"></script>
+<script src="lib/console.js"></script>
+<script src="src/config.js"></script>
+<script src="src/terrain.js"></script>
+<script src="src/plants.js"></script>
+<script src="src/floaters.js"></script>
+<script src="src/grasses.js"></script>
+<script src="src/creatures.js"></script>
+<script src="src/fish.js"></script>
+<script src="src/renderer.js"></script>
+<script src="src/ui.js"></script>
+<script src="src/main.js"></script>
+</body>
+</html>
